@@ -11,6 +11,10 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## Übersetzen und Aufspielen
 
+**Fertige Firmware:** GitHub übersetzt die Firmware bei jedem Push automatisch (`.github/workflows/firmware.yml`). Zu jeder Version gibt es unter „Releases“ eine Datei `phantomtrailer-<version>.hex`, die sich über die [Weboberfläche](#weboberfläche) aufspielen lässt – ohne PlatformIO. Zwischenstände ohne Release: Reiter „Actions“ → Lauf auswählen → „Artifacts“.
+
+**Selbst übersetzen:**
+
 - PlatformIO, Umgebung `nano_new` (Nano mit Optiboot) oder `nano_old` (Klone mit altem Bootloader).
 - Bibliotheken: `bogde/HX711`, `adafruit/Adafruit NeoPixel` (werden von PlatformIO automatisch geladen).
 - **Bootloader:** Ältere Nano-Klone mit altem Bootloader können nach einem Watchdog-Reset in einer Reset-Schleife hängen. Der Motor bleibt dann aus (sicher), die Steuerung arbeitet aber nicht. Optiboot verwenden oder aufspielen.
@@ -155,4 +159,3 @@ Optional, Verdrahtung siehe [04-signalverdrahtung.md](04-signalverdrahtung.md#op
 - Anfahrhilfe aus dem Stand: Erkennbarkeit anhand geloggter Anfahrvorgänge prüfen.
 - Gasgriff für langsamen Rangierbetrieb.
 - Kalibrierung per Taster (D5 vorgesehen).
-- Automatisches Übersetzen der Firmware (GitHub Actions) als Release-Anhang.

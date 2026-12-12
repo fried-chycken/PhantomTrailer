@@ -40,6 +40,8 @@ pio run -e nano_old -t upload     # clones with old bootloader
 pio device monitor                # 250000 baud, type h for help
 ```
 
+Prebuilt `.hex` files are attached to each [release](../../releases) and can be flashed with the browser tool below, no PlatformIO needed.
+
 Parameters (calibration, controller gains) are set via serial commands and stored in EEPROM. See [docs/07-firmware.md](docs/07-firmware.md).
 
 A browser-based tool for parameters, live view and log analysis (Chrome/Edge, Web Serial) is in [docs/app/](docs/app/index.html).

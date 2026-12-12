@@ -325,6 +325,7 @@ function logConsole(text, cls) {
 // ---------------------------------------------------------------------------
 let port = null, reader = null, writer = null, readLoopDone = null, connected = false;
 let lastPort = null;   // fuer das Flashen: zuletzt verwendeter Port
+let writePipe = null;  // Pipe Encoder -> port.writable; muss vor port.close() beendet sein
 let lineBuf = "";
 
 function setConnected(on, text) {
@@ -343,14 +344,14 @@ async function connect() {
     port = await navigator.serial.requestPort();
     lastPort = port;
     $("hintReset").classList.remove("hidden");
-    await port.open({ baudRate: BAUD });
+    await openPort(port, BAUD);
   } catch (e) {
     if (e && e.name !== "NotFoundError") logConsole("Verbindung fehlgeschlagen: " + e.message, "err");
     port = null;
     return;
   }
   const enc = new TextEncoderStream();
-  enc.readable.pipeTo(port.writable).catch(() => {});
+  writePipe = enc.readable.pipeTo(port.writable).catch(() => {});
   writer = enc.writable.getWriter();
   setConnected(true);
   logConsole("Verbunden (" + BAUD + " Baud). Nano startet neu …");
@@ -382,12 +383,27 @@ async function readLoop() {
   }
 }
 
+// Port oeffnen; ist er noch von einer frueheren Verbindung offen, erst schliessen
+async function openPort(p, baud) {
+  try {
+    await p.open({ baudRate: baud });
+  } catch (e) {
+    if (e && e.name === "InvalidStateError") {
+      try { await p.close(); } catch (e2) {}
+      await p.open({ baudRate: baud });
+    } else throw e;
+  }
+}
+
 async function disconnect() {
+  // Reihenfolge wichtig: erst Lese- und Schreib-Pipes beenden, dann den Port schliessen,
+  // sonst bleibt der Port gesperrt ("port is already open" beim naechsten Verbinden).
   try { if (reader) await reader.cancel(); } catch (e) {}
   try { if (readLoopDone) await readLoopDone; } catch (e) {}
-  try { if (writer) { await writer.close(); } } catch (e) {}
-  try { if (port) await port.close(); } catch (e) {}
-  port = reader = writer = null;
+  try { if (writer) await writer.close(); } catch (e) {}
+  try { if (writePipe) await writePipe; } catch (e) {}
+  try { if (port) await port.close(); } catch (e) { logConsole("Port ließ sich nicht schließen: " + e.message, "err"); }
+  port = reader = writer = writePipe = readLoopDone = null;
   setConnected(false);
   logConsole("Getrennt.");
 }
@@ -920,7 +936,7 @@ async function resetIntoBootloader(p) {
 }
 
 async function trySync(p, baud) {
-  await p.open({ baudRate: baud });
+  await openPort(p, baud);
   const link = new ByteLink(p);
   await link.start();
   try {
