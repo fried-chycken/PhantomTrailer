@@ -1,0 +1,9 @@
+# PlatformIO
+.pio/
+# Editor
+.vscode/
+# Datenblaetter Dritter (nicht zur Weitergabe)
+*.pdf
+# Logs
+*.log
+logs/
