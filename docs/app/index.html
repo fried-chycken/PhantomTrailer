@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<!--
+SPDX-FileCopyrightText: 2026 PhantomTrailer contributors
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhantomTrailer – Einstellungen und Logs</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #677085; --line: #dde1e8;
+    --accent: #2563eb; --accent-text: #ffffff; --ok: #15803d; --warn: #b45309; --err: #b91c1c;
+    --c-force: #9aa4b8; --c-filt: #2563eb; --c-gas: #ea580c; --c-ctrl: rgba(21,128,61,0.10); --c-brake: rgba(202,138,4,0.22);
+    --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #98a1b3; --line: #2c3340;
+      --accent: #3b82f6; --c-force: #5b6475; --c-filt: #60a5fa; --c-gas: #fb923c;
+      --c-ctrl: rgba(34,197,94,0.12); --c-brake: rgba(234,179,8,0.22);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0 12px 0 0; font-weight: 650; }
+  nav button { background: none; border: none; color: var(--muted); font: inherit; padding: 6px 10px; border-bottom: 2px solid transparent; cursor: pointer; }
+  nav button.active { color: var(--text); border-bottom-color: var(--accent); }
+  .spacer { flex: 1; }
+  .pill { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--line); color: var(--muted); }
+  .pill.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+  .pill.err { background: color-mix(in srgb, var(--err) 18%, transparent); color: var(--err); }
+  main { max-width: 1200px; margin: 0 auto; padding: 16px 20px 40px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .panel h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .notice { border-left: 4px solid var(--warn); }
+  .notice.err { border-left-color: var(--err); }
+  button.btn { font: inherit; padding: 7px 14px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
+  button.btn:hover:not(:disabled) { border-color: var(--accent); }
+  button.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button.btn:disabled { opacity: .45; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  @media (max-width: 860px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+  .stat { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  canvas { width: 100%; display: block; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-weight: 600; color: var(--muted); font-size: 13px; }
+  td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  input[type=text], input[type=number] { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); width: 100%; }
+  input.changed { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .console { font-family: var(--mono); font-size: 12.5px; height: 180px; overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; white-space: pre-wrap; }
+  .console .err { color: var(--err); }
+  .console .tx { color: var(--accent); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .hidden { display: none !important; }
+  .state { font-weight: 650; }
+  .s-ctrl { color: var(--ok); } .s-fault { color: var(--err); } .s-brake { color: var(--warn); }
+  #overview { cursor: crosshair; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PhantomTrailer</h1>
+  <nav>
+    <button id="tabLive" class="active">Live</button>
+    <button id="tabLog">Logdatei</button>
+  </nav>
+  <div class="spacer"></div>
+  <span id="fwVersion" class="muted"></span>
+  <span id="connState" class="pill">nicht verbunden</span>
+  <button id="btnConnect" class="btn primary">Verbinden</button>
+</header>
+
+<main>
+  <!-- ======================= LIVE ======================= -->
+  <section id="viewLive">
+    <div id="noSerial" class="panel notice err hidden">
+      Dieser Browser unterstützt keine serielle Schnittstelle (Web Serial). Bitte Chrome oder Edge verwenden.
+      Die Logdatei-Ansicht funktioniert trotzdem.
+    </div>
+    <div id="hintReset" class="panel notice hidden">
+      Beim Verbinden startet der Nano neu und nimmt die Tara auf: <b>Deichsel nicht belasten.</b>
+    </div>
+
+    <div class="panel">
+      <div class="stats">
+        <div class="stat"><div class="k">Kraft gefiltert</div><div class="v" id="vFilt">–</div></div>
+        <div class="stat"><div class="k">Kraft roh</div><div class="v" id="vForce">–</div></div>
+        <div class="stat"><div class="k">Gas</div><div class="v" id="vGas">–</div></div>
+        <div class="stat"><div class="k">Zustand</div><div class="v state" id="vState">–</div></div>
+        <div class="stat"><div class="k">Bremse</div><div class="v" id="vBrake">–</div></div>
+        <div class="stat"><div class="k">Messwerte/s</div><div class="v" id="vSps">–</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Verlauf (letzte 20 s)</h2>
+      <canvas id="liveChart" height="260"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--c-force)"></i>Kraft roh [N]</span>
+        <span><i style="background:var(--c-filt)"></i>Kraft gefiltert [N]</span>
+        <span><i style="background:var(--c-gas)"></i>Gas [%] (rechte Achse)</span>
+        <span><i style="background:var(--c-ctrl);height:10px"></i>Regelung aktiv</span>
+        <span><i style="background:var(--c-brake);height:10px"></i>Bremse</span>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h2>Bedienung</h2>
+        <div class="row" style="margin-bottom:10px">
+          <button class="btn needs-conn" data-cmd="m">Messen</button>
+          <button class="btn needs-conn" data-cmd="r">Regelung</button>
+          <button class="btn needs-conn" data-cmd="z" title="nur in Betriebsart Messen">Tara</button>
+          <button class="btn needs-conn" data-cmd="n" title="nur in Betriebsart Messen">Vorzeichen umkehren</button>
+        </div>
+        <div class="row" style="margin-bottom:6px">
+          <span class="muted">Kalibrieren mit anliegender Zugkraft:</span>
+          <input type="number" id="calibN" step="0.1" placeholder="N" style="width:100px">
+          <button class="btn needs-conn" id="btnCalib">Kalibrieren</button>
+        </div>
+        <p class="muted" style="margin:6px 0 0">Tara, Vorzeichen, Kalibrieren und Speichern nur in Betriebsart Messen.
+          Erstinbetriebnahme: an der Deichsel ziehen – „Kraft gefiltert“ muss positiv werden, sonst „Vorzeichen umkehren“; danach Parameter speichern.</p>
+
+        <h2 style="margin-top:18px">Aufzeichnung</h2>
+        <div class="row" style="margin-bottom:8px">
+          <button class="btn needs-conn" id="btnRec">Aufzeichnung starten</button>
+          <button class="btn" id="btnRecSave" disabled>Als CSV speichern</button>
+          <span class="muted" id="recInfo"></span>
+        </div>
+        <div class="row">
+          <input type="text" id="noteText" placeholder="Notiz, z. B. „Steigung, beladen“" style="flex:1">
+          <button class="btn" id="btnNote" disabled>Notiz einfügen</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Parameter</h2>
+        <table>
+          <thead><tr><th>Name</th><th>Bedeutung</th><th>Im Nano</th><th style="width:120px">Neu</th></tr></thead>
+          <tbody id="paramBody"></tbody>
+        </table>
+        <div class="row" style="margin-top:10px">
+          <button class="btn needs-conn" data-cmd="p">Neu lesen</button>
+          <button class="btn needs-conn primary" id="btnApply">Änderungen übernehmen</button>
+          <button class="btn needs-conn" data-cmd="w" title="nur in Betriebsart Messen">Im Nano speichern</button>
+          <button class="btn needs-conn" data-cmd="d">Standardwerte</button>
+        </div>
+        <p class="muted" style="margin:6px 0 0">„Übernehmen“ gilt sofort, bis zum Ausschalten. Dauerhaft erst mit „Im Nano speichern“.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Konsole</h2>
+      <div class="console" id="console"></div>
+      <div class="row" style="margin-top:8px">
+        <input type="text" id="cmdInput" placeholder="Befehl, z. B. h für Hilfe" style="flex:1">
+        <button class="btn needs-conn" id="btnSend">Senden</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= LOGDATEI ======================= -->
+  <section id="viewLog" class="hidden">
+    <div class="panel">
+      <h2>Logdatei öffnen</h2>
+      <div class="row">
+        <input type="file" id="logFile" accept=".txt,.csv,.log,text/plain">
+        <span class="muted" id="logName"></span>
+      </div>
+      <p class="muted" style="margin:6px 0 0">SD-Logger-Datei (<code>LOGnnnnn.TXT</code>) oder eine Aufzeichnung aus diesem Programm.</p>
+    </div>
+
+    <div id="logContent" class="hidden">
+      <div class="panel">
+        <div class="stats">
+          <div class="stat"><div class="k">Dauer</div><div class="v" id="lDur">–</div></div>
+          <div class="stat"><div class="k">Regelung aktiv</div><div class="v" id="lCtrl">–</div></div>
+          <div class="stat"><div class="k">Gas Mittel (aktiv)</div><div class="v" id="lGas">–</div></div>
+          <div class="stat"><div class="k">Kraft max. Zug</div><div class="v" id="lFmax">–</div></div>
+          <div class="stat"><div class="k">Kraft max. Druck</div><div class="v" id="lFmin">–</div></div>
+          <div class="stat"><div class="k">Fehler / Neustarts</div><div class="v" id="lFault">–</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Verlauf <span class="muted" id="lWindow" style="text-transform:none;letter-spacing:0"></span></h2>
+        <canvas id="logChart" height="300"></canvas>
+        <canvas id="overview" height="60" style="margin-top:8px"></canvas>
+        <div class="row" style="margin-top:8px">
+          <span class="muted">Ausschnitt in der unteren Leiste mit der Maus ziehen; Mausrad im Diagramm zoomt.</span>
+          <div class="spacer"></div>
+          <button class="btn" id="btnAll">Alles</button>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--c-force)"></i>Kraft roh [N]</span>
+          <span><i style="background:var(--c-filt)"></i>Kraft gefiltert [N]</span>
+          <span><i style="background:var(--c-gas)"></i>Gas [%]</span>
+          <span><i style="background:var(--c-ctrl);height:10px"></i>Regelung aktiv</span>
+          <span><i style="background:var(--c-brake);height:10px"></i>Bremse</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Meldungen und Notizen</h2>
+        <div class="console" id="logMessages"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------------
+// Konstanten
+// ---------------------------------------------------------------------------
+const BAUD = 250000;
+const LIVE_WINDOW_MS = 20000;
+const STATES = { 0: "Start", 1: "Messen", 2: "Bereit", 3: "Regelung", 9: "FEHLER" };
+const PARAMS = [
+  { name: "scale",  desc: "Kalibrierfaktor [N/Schritt] (nur über Kalibrieren/Vorzeichen)", readonly: true },
+  { name: "target", desc: "Sollwert Restzugkraft [N]" },
+  { name: "kp",     desc: "P-Anteil [Gas pro N]" },
+  { name: "ki",     desc: "I-Anteil [Gas pro N·s]" },
+  { name: "tau",    desc: "Filter-Zeitkonstante [ms]" },
+  { name: "fon",    desc: "Einschaltschwelle [N]" },
+  { name: "ton",    desc: "Mindestdauer über Schwelle [ms]" },
+  { name: "toff",   desc: "Gas 0 → Bereit nach [ms]" },
+  { name: "thrmax", desc: "max. Gas (0–1)" },
+  { name: "slew",   desc: "max. Gasanstieg [1/s]" },
+  { name: "start",  desc: "nach Start: 0 Messen, 1 Regelung" },
+];
+
+const $ = (id) => document.getElementById(id);
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// ---------------------------------------------------------------------------
+// Tabs
+// ---------------------------------------------------------------------------
+function showTab(live) {
+  $("tabLive").classList.toggle("active", live);
+  $("tabLog").classList.toggle("active", !live);
+  $("viewLive").classList.toggle("hidden", !live);
+  $("viewLog").classList.toggle("hidden", live);
+  if (!live) drawLog();
+}
+$("tabLive").onclick = () => showTab(true);
+$("tabLog").onclick = () => showTab(false);
+
+// ---------------------------------------------------------------------------
+// Zeilen-Parser (gemeinsam für Live und Logdatei)
+// ---------------------------------------------------------------------------
+function parseDataLine(line) {
+  // t_ms,raw,F_N,F_filt_N,gas,bremse,zustand,sps
+  if (!/^\d/.test(line)) return null;
+  const f = line.split(",");
+  if (f.length !== 8) return null;
+  const v = f.map(Number);
+  if (v.some((x) => !Number.isFinite(x))) return null;
+  return { t: v[0], raw: v[1], F: v[2], Ff: v[3], gas: v[4], brake: v[5], state: v[6], sps: v[7] };
+}
+
+function parseParamLine(line) {
+  // #P scale=830.2868e-6 target=5.00 ...
+  const out = {};
+  for (const m of line.slice(2).trim().matchAll(/(\w+)=(\S+)/g)) out[m[1]] = parseFloat(m[2]);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Konsole
+// ---------------------------------------------------------------------------
+function logConsole(text, cls) {
+  const el = $("console");
+  const div = document.createElement("div");
+  if (cls) div.className = cls;
+  div.textContent = text;
+  el.appendChild(div);
+  while (el.childElementCount > 400) el.firstChild.remove();
+  el.scrollTop = el.scrollHeight;
+}
+
+// ---------------------------------------------------------------------------
+// Serielle Verbindung
+// ---------------------------------------------------------------------------
+let port = null, reader = null, writer = null, readLoopDone = null, connected = false;
+let lineBuf = "";
+
+function setConnected(on, text) {
+  connected = on;
+  $("connState").textContent = text || (on ? "verbunden" : "nicht verbunden");
+  $("connState").className = "pill" + (on ? " ok" : "");
+  $("btnConnect").textContent = on ? "Trennen" : "Verbinden";
+  $("btnConnect").classList.toggle("primary", !on);
+  document.querySelectorAll(".needs-conn").forEach((b) => (b.disabled = !on));
+  $("btnNote").disabled = !(on && recording);
+  if (!on) $("fwVersion").textContent = "";
+}
+
+async function connect() {
+  try {
+    port = await navigator.serial.requestPort();
+    $("hintReset").classList.remove("hidden");
+    await port.open({ baudRate: BAUD });
+  } catch (e) {
+    if (e && e.name !== "NotFoundError") logConsole("Verbindung fehlgeschlagen: " + e.message, "err");
+    port = null;
+    return;
+  }
+  const enc = new TextEncoderStream();
+  enc.readable.pipeTo(port.writable).catch(() => {});
+  writer = enc.writable.getWriter();
+  setConnected(true);
+  logConsole("Verbunden (" + BAUD + " Baud). Nano startet neu …");
+  readLoopDone = readLoop();
+}
+
+async function readLoop() {
+  const dec = new TextDecoderStream();
+  const pipe = port.readable.pipeTo(dec.writable).catch(() => {});
+  reader = dec.readable.getReader();
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      lineBuf += value;
+      let idx;
+      while ((idx = lineBuf.indexOf("\n")) >= 0) {
+        const line = lineBuf.slice(0, idx).replace(/\r$/, "");
+        lineBuf = lineBuf.slice(idx + 1);
+        handleLine(line);
+      }
+      if (lineBuf.length > 4096) lineBuf = "";
+    }
+  } catch (e) {
+    logConsole("Lesefehler: " + e.message, "err");
+  } finally {
+    reader.releaseLock();
+    await pipe;
+  }
+}
+
+async function disconnect() {
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  try { if (readLoopDone) await readLoopDone; } catch (e) {}
+  try { if (writer) { await writer.close(); } } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  port = reader = writer = null;
+  setConnected(false);
+  logConsole("Getrennt.");
+}
+
+async function send(cmd) {
+  if (!writer) return;
+  logConsole("> " + cmd, "tx");
+  if (recording) recLines.push("# TX " + cmd);
+  await writer.write(cmd + "\n");
+}
+
+$("btnConnect").onclick = () => (connected ? disconnect() : connect());
+if ("serial" in navigator) {
+  navigator.serial.addEventListener("disconnect", (e) => {
+    if (port && e.target === port) { port = reader = writer = null; setConnected(false, "Verbindung verloren"); $("connState").className = "pill err"; }
+  });
+} else {
+  $("noSerial").classList.remove("hidden");
+  $("btnConnect").disabled = true;
+}
+
+// ---------------------------------------------------------------------------
+// Live-Daten
+// ---------------------------------------------------------------------------
+const live = [];          // {t, F, Ff, gas, brake, state, tLocal}
+let lastLive = null;
+let nanoParams = {};
+
+function handleLine(line) {
+  if (recording) recLines.push(line);
+  const d = parseDataLine(line);
+  if (d) {
+    d.tLocal = performance.now();
+    live.push(d);
+    while (live.length && d.tLocal - live[0].tLocal > LIVE_WINDOW_MS + 1000) live.shift();
+    lastLive = d;
+    return;
+  }
+  if (line.startsWith("#P")) {
+    nanoParams = parseParamLine(line);
+    renderParams();
+    logConsole(line);
+    return;
+  }
+  if (line.startsWith("#V")) {
+    $("fwVersion").textContent = "Firmware " + line.slice(2).trim();
+    $("hintReset").classList.add("hidden");
+    logConsole(line);
+    return;
+  }
+  if (line.startsWith("t_ms")) return;
+  if (line.trim() === "") return;
+  logConsole(line, /FAULT|fehlgeschlagen|unbekannt/i.test(line) ? "err" : "");
+}
+
+function fmt(v, d) { return Number.isFinite(v) ? v.toFixed(d) : "–"; }
+
+function updateStats() {
+  const d = lastLive;
+  if (!d) return;
+  $("vFilt").textContent = fmt(d.Ff, 1) + " N";
+  $("vForce").textContent = fmt(d.F, 1) + " N";
+  $("vGas").textContent = fmt(d.gas * 100, 0) + " %";
+  const st = $("vState");
+  st.textContent = STATES[d.state] ?? String(d.state);
+  st.className = "v state" + (d.state === 3 ? " s-ctrl" : d.state === 9 ? " s-fault" : "");
+  $("vBrake").textContent = d.brake ? "aktiv" : "offen";
+  $("vBrake").className = "v" + (d.brake ? " s-brake" : "");
+  $("vSps").textContent = d.sps;
+  $("vSps").className = "v" + (d.sps > 0 && d.sps < 60 ? " s-fault" : "");
+}
+
+// ---------------------------------------------------------------------------
+// Diagramm (gemeinsam)
+// ---------------------------------------------------------------------------
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.getAttribute("height") * 1;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    cv.style.height = h + "px";
+  }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function niceRange(min, max) {
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return [-20, 20];
+  if (max - min < 10) { const c = (max + min) / 2; min = c - 5; max = c + 5; }
+  const pad = (max - min) * 0.1;
+  return [min - pad, max + pad];
+}
+
+function niceStep(span, target) {
+  const raw = span / target, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / p;
+  return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p;
+}
+
+// series: array of points with .x (ms) and fields; opts: {x0, x1, fixedY}
+function drawChart(cv, pts, x0, x1, opts = {}) {
+  const { ctx, w, h } = setupCanvas(cv);
+  const L = 48, R = 44, T = opts.compact ? 4 : 10, B = opts.compact ? 4 : 24;
+  const pw = w - L - R, ph = h - T - B;
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+
+  // Sichtbare Punkte, ggf. ausdünnen
+  let vis = pts.filter((p) => p.x >= x0 && p.x <= x1);
+  const maxPts = Math.max(200, Math.floor(pw * 2));
+  if (vis.length > maxPts) {
+    // Min/Max je Pixelspalte erhalten
+    const bucket = Math.ceil(vis.length / maxPts), out = [];
+    for (let i = 0; i < vis.length; i += bucket) {
+      const seg = vis.slice(i, i + bucket);
+      let lo = seg[0], hi = seg[0];
+      for (const s of seg) { if (s.Ff < lo.Ff) lo = s; if (s.Ff > hi.Ff) hi = s; }
+      out.push(...(lo.x < hi.x ? [lo, hi] : [hi, lo]));
+    }
+    vis = out;
+  }
+
+  let fmin = Infinity, fmax = -Infinity;
+  for (const p of vis) { fmin = Math.min(fmin, p.F, p.Ff); fmax = Math.max(fmax, p.F, p.Ff); }
+  const [y0, y1] = opts.fixedY || niceRange(fmin, fmax);
+  const X = (x) => L + ((x - x0) / (x1 - x0)) * pw;
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * ph;
+  const G = (g) => T + (1 - g) * ph;
+
+  // Hintergründe: Regelung / Bremse
+  const bands = (test, color) => {
+    // zusammenhaengende Abschnitte als ein Rechteck zeichnen
+    ctx.fillStyle = color;
+    let start = null;
+    for (let i = 0; i < vis.length; i++) {
+      const p = vis[i];
+      if (test(p) && start === null) start = p.x;
+      const last = i === vis.length - 1 || vis[i + 1].x - p.x > 2000 || !test(vis[i + 1]);
+      if (start !== null && last) {
+        ctx.fillRect(X(start), T, Math.max(1, X(p.x) - X(start)), ph);
+        start = null;
+      }
+    }
+  };
+  bands((p) => p.state === 3, css("--c-ctrl"));
+  bands((p) => p.brake === 1, css("--c-brake"));
+
+  // Gitter und Achsen
+  ctx.strokeStyle = css("--line"); ctx.fillStyle = css("--muted"); ctx.lineWidth = 1;
+  const ys = niceStep(y1 - y0, 5);
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  if (!opts.compact) for (let y = Math.ceil(y0 / ys) * ys; y <= y1; y += ys) {
+    ctx.beginPath(); ctx.moveTo(L, Y(y)); ctx.lineTo(L + pw, Y(y)); ctx.stroke();
+    ctx.fillText(String(+y.toFixed(1)), L - 6, Y(y));
+  }
+  if (y0 < 0 && y1 > 0) { ctx.strokeStyle = css("--muted"); ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(L + pw, Y(0)); ctx.stroke(); }
+  ctx.textAlign = "left";
+  if (!opts.compact) for (const g of [0, 0.5, 1]) ctx.fillText((g * 100) + " %", L + pw + 6, G(g));
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const span = x1 - x0, xs = niceStep(span / 1000, 8) * 1000;
+  if (!opts.compact) for (let x = Math.ceil(x0 / xs) * xs; x <= x1; x += xs) {
+    ctx.fillText(opts.relX ? ((x - x1) / 1000).toFixed(0) + " s" : fmtTime(x), X(x), T + ph + 6);
+  }
+
+  // Linien
+  const line = (key, color, width, ymap) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+    let pen = false, prev = null;
+    for (const p of vis) {
+      if (prev && p.x - prev.x > 2000) pen = false;
+      const px = X(p.x), py = ymap(p[key]);
+      if (!pen) { ctx.moveTo(px, py); pen = true; } else ctx.lineTo(px, py);
+      prev = p;
+    }
+    ctx.stroke();
+  };
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+  line("F", css("--c-force"), 1, Y);
+  line("gas", css("--c-gas"), 1.6, G);
+  line("Ff", css("--c-filt"), 2, Y);
+  ctx.restore();
+  ctx.strokeStyle = css("--line"); ctx.strokeRect(L, T, pw, ph);
+  return { X, L, pw, T, ph };
+}
+
+function fmtTime(ms) {
+  const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(ss).padStart(2, "0");
+}
+
+function drawLive() {
+  if (!$("viewLive").classList.contains("hidden")) {
+    const now = performance.now();
+    const pts = live.map((p) => ({ ...p, x: p.tLocal }));
+    drawChart($("liveChart"), pts, now - LIVE_WINDOW_MS, now, { relX: true });
+    updateStats();
+  }
+  requestAnimationFrame(drawLive);
+}
+requestAnimationFrame(drawLive);
+
+// ---------------------------------------------------------------------------
+// Bedienung
+// ---------------------------------------------------------------------------
+document.querySelectorAll("button[data-cmd]").forEach((b) => (b.onclick = () => send(b.dataset.cmd)));
+$("btnCalib").onclick = () => {
+  const n = parseFloat($("calibN").value);
+  if (!Number.isFinite(n) || n === 0) { logConsole("Bitte Zugkraft in N eingeben.", "err"); return; }
+  send("k " + n);
+};
+$("btnSend").onclick = () => { const c = $("cmdInput").value.trim(); if (c) { send(c); $("cmdInput").value = ""; } };
+$("cmdInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnSend").click(); });
+
+// ---------------------------------------------------------------------------
+// Parameter
+// ---------------------------------------------------------------------------
+function renderParams() {
+  const body = $("paramBody");
+  if (!body.childElementCount) {
+    for (const p of PARAMS) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td><code>${p.name}</code></td><td class="muted">${p.desc}</td><td class="num" id="pv_${p.name}">–</td>` +
+        `<td>${p.readonly ? "" : `<input type="number" step="any" id="pi_${p.name}">`}</td>`;
+      body.appendChild(tr);
+      const inp = tr.querySelector("input");
+      if (inp) inp.addEventListener("input", () => inp.classList.toggle("changed", inp.value !== "" && parseFloat(inp.value) !== nanoParams[p.name]));
+    }
+  }
+  for (const p of PARAMS) {
+    const v = nanoParams[p.name];
+    $("pv_" + p.name).textContent = v === undefined ? "–" : (p.name === "scale" ? v.toExponential(4) : String(+v.toPrecision(6)));
+    const inp = $("pi_" + p.name);
+    if (inp) { inp.value = ""; inp.classList.remove("changed"); inp.placeholder = v === undefined ? "" : String(+v.toPrecision(6)); }
+  }
+}
+renderParams();
+
+$("btnApply").onclick = async () => {
+  const changes = [];
+  for (const p of PARAMS) {
+    const inp = $("pi_" + p.name);
+    if (!inp || inp.value === "") continue;
+    const v = parseFloat(inp.value);
+    if (!Number.isFinite(v)) { logConsole("Ungültiger Wert für " + p.name, "err"); return; }
+    if (v !== nanoParams[p.name]) changes.push("s " + p.name + " " + v);
+  }
+  if (!changes.length) { logConsole("Keine Änderungen."); return; }
+  for (const c of changes) { await send(c); await new Promise((r) => setTimeout(r, 60)); }
+};
+
+// ---------------------------------------------------------------------------
+// Aufzeichnung (im Browser)
+// ---------------------------------------------------------------------------
+let recording = false, recLines = [], recStart = 0, recTimer = null;
+
+function updateRecInfo() {
+  const n = recLines.length;
+  $("recInfo").textContent = n ? `${n} Zeilen, ${fmtTime(performance.now() - recStart)}` + (recording ? " (läuft)" : "") : "";
+}
+
+$("btnRec").onclick = () => {
+  if (!recording) {
+    recording = true; recLines = ["# PhantomTrailer Aufzeichnung " + new Date().toISOString(), "t_ms,raw,F_N,F_filt_N,gas,bremse,zustand,sps"];
+    recStart = performance.now();
+    $("btnRec").textContent = "Aufzeichnung stoppen";
+    $("btnRecSave").disabled = true; $("btnNote").disabled = false;
+    recTimer = setInterval(updateRecInfo, 500);
+  } else {
+    recording = false;
+    clearInterval(recTimer); updateRecInfo();
+    $("btnRec").textContent = "Aufzeichnung starten";
+    $("btnRecSave").disabled = recLines.length < 3; $("btnNote").disabled = true;
+  }
+};
+
+$("btnNote").onclick = () => {
+  const t = $("noteText").value.trim();
+  if (!t || !recording) return;
+  const tNano = lastLive ? lastLive.t : 0;
+  recLines.push(`# NOTIZ ${tNano} ${t}`);
+  logConsole("Notiz: " + t);
+  $("noteText").value = "";
+};
+
+$("btnRecSave").onclick = () => {
+  const blob = new Blob([recLines.join("\n") + "\n"], { type: "text/csv" });
+  const a = document.createElement("a");
+  const d = new Date(), pad = (x) => String(x).padStart(2, "0");
+  a.download = `phantomtrailer_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+window.addEventListener("beforeunload", (e) => { if (recording || (recLines.length > 2 && !$("btnRecSave").disabled)) { e.preventDefault(); e.returnValue = ""; } });
+
+// ---------------------------------------------------------------------------
+// Logdatei-Ansicht
+// ---------------------------------------------------------------------------
+let logPts = [], logMsgs = [], logX0 = 0, logX1 = 1;
+
+$("logFile").onchange = async () => {
+  const f = $("logFile").files[0];
+  if (!f) return;
+  $("logName").textContent = f.name + " (" + (f.size / 1e6).toFixed(1) + " MB)";
+  parseLog(await f.text());
+};
+
+function parseLog(text) {
+  logPts = []; logMsgs = [];
+  let offset = 0, lastT = -1, restarts = 0, faults = 0;
+  const lines = text.split(/\r?\n/);
+  for (const line of lines) {
+    const d = parseDataLine(line);
+    if (d) {
+      // Neustart (Zeit springt zurück) -> fortlaufende Zeitachse
+      if (lastT >= 0 && d.t + offset < lastT - 500) { offset = lastT + 100 - d.t; restarts++; logMsgs.push({ x: lastT, text: "Neustart des Nano" }); }
+      d.x = d.t + offset; lastT = d.x;
+      logPts.push(d);
+      continue;
+    }
+    if (line.startsWith("#")) {
+      if (/FAULT/.test(line)) faults++;
+      const note = line.match(/^# NOTIZ (\d+) (.*)$/);
+      if (note) logMsgs.push({ x: Number(note[1]) + offset, text: "Notiz: " + note[2] });
+      else if (!line.startsWith("# ") || /FAULT|Betriebsart|Tara|Kalibrier|Vorzeichen|gespeichert|Start abgeschlossen/.test(line) || line.startsWith("#P") || line.startsWith("#V"))
+        logMsgs.push({ x: lastT < 0 ? 0 : lastT, text: line });
+    }
+  }
+  if (!logPts.length) {
+    $("logContent").classList.add("hidden");
+    $("logName").textContent += " – keine Messdaten gefunden";
+    return;
+  }
+  // Statistik
+  const dur = logPts[logPts.length - 1].x - logPts[0].x;
+  let nCtrl = 0, gasSum = 0, fmax = -Infinity, fmin = Infinity;
+  for (const p of logPts) {
+    if (p.state === 3) { nCtrl++; gasSum += p.gas; }
+    fmax = Math.max(fmax, p.Ff); fmin = Math.min(fmin, p.Ff);
+  }
+  $("lDur").textContent = fmtTime(dur);
+  $("lCtrl").textContent = (100 * nCtrl / logPts.length).toFixed(0) + " %";
+  $("lGas").textContent = nCtrl ? (100 * gasSum / nCtrl).toFixed(0) + " %" : "–";
+  $("lFmax").textContent = fmax.toFixed(0) + " N";
+  $("lFmin").textContent = fmin.toFixed(0) + " N";
+  $("lFault").textContent = faults + " / " + restarts;
+  const box = $("logMessages"); box.innerHTML = "";
+  for (const m of logMsgs) {
+    const div = document.createElement("div");
+    div.textContent = fmtTime(m.x) + "  " + m.text;
+    if (/FAULT/.test(m.text)) div.className = "err";
+    div.style.cursor = "pointer";
+    div.onclick = () => { const w = Math.max(10000, (logX1 - logX0)); logX0 = Math.max(logPts[0].x, m.x - w / 2); logX1 = logX0 + w; drawLog(); };
+    box.appendChild(div);
+  }
+  logX0 = logPts[0].x; logX1 = logPts[logPts.length - 1].x;
+  $("logContent").classList.remove("hidden");
+  drawLog();
+}
+
+function drawLog() {
+  if (!logPts.length || $("viewLog").classList.contains("hidden")) return;
+  const all0 = logPts[0].x, all1 = logPts[logPts.length - 1].x;
+  logX0 = Math.max(all0, logX0); logX1 = Math.min(all1, logX1);
+  if (logX1 - logX0 < 2000) logX1 = Math.min(all1, logX0 + 2000);
+  drawChart($("logChart"), logPts, logX0, logX1);
+  $("lWindow").textContent = "– " + fmtTime(logX0) + " bis " + fmtTime(logX1);
+  // Übersicht
+  const ov = drawChart($("overview"), logPts, all0, all1, { compact: true });
+  const ctx = $("overview").getContext("2d");
+  ctx.fillStyle = "rgba(37,99,235,0.18)"; ctx.strokeStyle = css("--c-filt"); ctx.lineWidth = 1.5;
+  ctx.fillRect(ov.X(logX0), ov.T, Math.max(2, ov.X(logX1) - ov.X(logX0)), ov.ph);
+  ctx.strokeRect(ov.X(logX0), ov.T, Math.max(2, ov.X(logX1) - ov.X(logX0)), ov.ph);
+}
+
+// Ausschnitt in der Übersicht ziehen
+(() => {
+  const cv = $("overview");
+  let dragStart = null;
+  const toX = (e) => {
+    const r = cv.getBoundingClientRect(), L = 48, pw = r.width - 48 - 44;
+    const a = logPts[0].x, b = logPts[logPts.length - 1].x;
+    return a + Math.min(1, Math.max(0, (e.clientX - r.left - L) / pw)) * (b - a);
+  };
+  cv.addEventListener("mousedown", (e) => { if (logPts.length) dragStart = toX(e); });
+  window.addEventListener("mousemove", (e) => {
+    if (dragStart === null) return;
+    const x = toX(e);
+    logX0 = Math.min(dragStart, x); logX1 = Math.max(dragStart, x);
+    drawLog();
+  });
+  window.addEventListener("mouseup", () => {
+    if (dragStart !== null && logX1 - logX0 < 2000) {
+      const c = (logX0 + logX1) / 2; logX0 = c - 15000; logX1 = c + 15000;
+      drawLog();
+    }
+    dragStart = null;
+  });
+})();
+
+// Mausrad-Zoom im Logdiagramm
+$("logChart").addEventListener("wheel", (e) => {
+  if (!logPts.length) return;
+  e.preventDefault();
+  const r = $("logChart").getBoundingClientRect(), L = 48, pw = r.width - 48 - 44;
+  const frac = Math.min(1, Math.max(0, (e.clientX - r.left - L) / pw));
+  const c = logX0 + frac * (logX1 - logX0);
+  const k = e.deltaY > 0 ? 1.25 : 0.8;
+  logX0 = c - (c - logX0) * k; logX1 = c + (logX1 - c) * k;
+  drawLog();
+}, { passive: false });
+
+$("btnAll").onclick = () => { if (logPts.length) { logX0 = logPts[0].x; logX1 = logPts[logPts.length - 1].x; drawLog(); } };
+window.addEventListener("resize", drawLog);
+
+setConnected(false);
+</script>
+</body>
+</html>

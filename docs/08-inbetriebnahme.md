@@ -28,7 +28,7 @@ Akku ab, Nano über USB versorgt, Controller nicht angeschlossen.
 
 ## Stufe 3: Gas-Ausgang
 
-Controller angeschlossen, **Motorphasen abgeklemmt**. Für diese Prüfung `s thrmax 1` setzen (danach wieder 0,5).
+Controller angeschlossen, **Motorphasen abgeklemmt**.
 
 | Prüfung | Soll |
 |---|---|

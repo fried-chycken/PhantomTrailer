@@ -17,7 +17,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 | D5 | frei (vorgesehen für Taster) | – |
 | A0 | HX711 DT | HX711 |
 | A1 | HX711 SCK | HX711 |
-| D0/D1 | belegt durch USB-Seriell | Diagnose |
+| D0/D1 | belegt durch USB-Seriell | Diagnose; D1 (TX) zusätzlich an optionalen SD-Logger |
 
 ## Versorgung
 
@@ -80,6 +80,25 @@ Bedeutung der Farben: siehe [07-firmware.md](07-firmware.md#statusanzeige-neopix
 | DT | A0 |
 | SCK | A1 |
 | E+, E−, A+, A− | Wägezelle, siehe [05-waegezelle.md](05-waegezelle.md) |
+
+## Optional: SD-Logger
+
+Ein serieller microSD-Logger (OpenLog oder Nachbau, z. B. CJMCU-717) schreibt die Telemetrie ohne Laptop auf eine SD-Karte. Er liest nur mit; die Firmware braucht dafür keine Änderung.
+
+```
+Nano 5V  ─────────────────────► Logger VCC
+Nano GND ─────────────────────► Logger GND
+Nano TX (D1) ──[ 1 kΩ ]──┬────► Logger RXI
+                         │
+                      [ 2 kΩ ]
+                         │
+GND ─────────────────────┘
+```
+
+- **Spannungsteiler:** Viele Logger arbeiten intern mit 3,3 V (SD-Karte). Der Teiler setzt den 5-V-Pegel des Nano auf ca. 3,3 V herab. Prüfung: Logger mit 5 V versorgen und die Spannung an TXO gegen GND messen. Liegen dort ca. 5 V an, ist der Teiler entbehrlich; er schadet aber auch nicht.
+- TXO, DTR und BLK des Loggers bleiben frei.
+- USB und Logger können gleichzeitig angeschlossen sein.
+- Einstellungen der SD-Karte: siehe [07-firmware.md](07-firmware.md#sd-logger).
 
 ## Leitungsführung
 

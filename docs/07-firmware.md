@@ -27,12 +27,12 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 | Regler | PI, Abweichung = Zugkraft − Sollwert (mehr Zug → mehr Gas), Anti-Windup |
 | Gasausgang | Timer1-PWM ca. 31,4 kHz an D9, 8 Bit; 0–100 % → 1,1–4,2 V; Ruhe 0 V |
 | Rampe | Anstieg begrenzt (`slew`), Absenken sofort |
-| Gasbegrenzung | `thrmax` (Standard 50 % für erste Tests) |
+| Gasbegrenzung | `thrmax` (Standard 100 %). Bei spannungsgesteuerten Controllern begrenzt das die Drehzahl, nicht das Moment. |
 | Bremsschalter | D4, entprellt (20 ms); aktiv → Gas sofort 0 |
 | HX711-Überwachung | kein Messwert > 100 ms → FAULT |
 | Watchdog | 250 ms |
 | Statusanzeige | 1× WS2812 an D6 |
-| Telemetrie | USB-Seriell, 115200 Baud, CSV mit 50 Hz |
+| Telemetrie | USB-Seriell, 250000 Baud, CSV mit 50 Hz |
 
 ## Betriebsarten und Zustände
 
@@ -71,7 +71,7 @@ Nicht umgesetzt: LOCKOUT, Anfahrhilfe, Geschwindigkeitsbegrenzung, Gasgriff für
 
 ## Serielle Befehle
 
-Serieller Monitor mit 115200 Baud, Zeilenende LF oder CR+LF.
+Serieller Monitor mit 250000 Baud, Zeilenende LF oder CR+LF. Bequemer: die [Weboberfläche](#weboberfläche).
 
 | Befehl | Funktion | Einschränkung |
 |---|---|---|
@@ -98,7 +98,7 @@ Serieller Monitor mit 115200 Baud, Zeilenende LF oder CR+LF.
 | `fon` | 15 N | Einschaltschwelle IDLE → CONTROL |
 | `ton` | 200 ms | Mindestdauer über `fon` |
 | `toff` | 1000 ms | Gas 0 für diese Dauer → IDLE |
-| `thrmax` | 0,5 | maximales Gas (0–1) |
+| `thrmax` | 1,0 | maximales Gas (0–1); wirkt als Drehzahlgrenze |
 | `slew` | 0,5 /s | maximaler Gasanstieg (0 → 100 % in 2 s) |
 | `start` | 1 | Betriebsart nach dem Start: 0 = Messen, 1 = Regelung |
 
@@ -121,7 +121,29 @@ CSV-Zeilen mit 50 Hz; Meldungen beginnen mit `#`.
 | `zustand` | 0 STARTUP, 1 MEASURE, 2 IDLE, 3 CONTROL, 9 FAULT |
 | `sps` | HX711-Messwerte pro Sekunde (Soll ca. 80) |
 
-Mitschreiben: z. B. `pio device monitor` mit Ausgabe in Datei, oder ein beliebiges Terminalprogramm mit Log-Funktion.
+Weitere Meldungen: `#V` Firmware-Version, `#P` alle Parameter in einer Zeile (nach Start, `p`, `s`, `n`, `k`, `d`).
+
+Mitschreiben: über die Weboberfläche, mit dem optionalen SD-Logger, oder mit einem Terminalprogramm mit Log-Funktion.
+
+## SD-Logger
+
+Optional, Verdrahtung siehe [04-signalverdrahtung.md](04-signalverdrahtung.md#optional-sd-logger).
+
+- Karte FAT32 formatieren, in den Logger stecken, einmal einschalten. Der Logger legt `config.txt` an.
+- Erste Zahl in `config.txt` auf `250000` ändern, z. B. `250000,26,3,0,1,1,0` (Baudrate, Escape-Zeichen, Anzahl, Modus „neue Datei je Einschalten“, …).
+- Je Einschalten entsteht eine neue Datei `LOGnnnnn.TXT`. Die Zeitspalte zählt ab dem Einschalten; Datum und Strecke getrennt notieren.
+- Datenmenge ca. 9 MB pro Fahrstunde.
+- Auswerten: Datei in der Weboberfläche unter „Logdatei“ öffnen.
+- Warum 250000 Baud: Die Rate ist mit 16 MHz (Nano) und 8 MHz (manche Logger) exakt erzeugbar. Bei 115200 Baud weichen beide Seiten unterschiedlich ab; mit einem 8-MHz-Logger ist die Aufzeichnung dann fehlerhaft.
+
+## Weboberfläche
+
+`docs/app/index.html`, im Browser über GitHub Pages: `https://<benutzer>.github.io/PhantomTrailer/app/`
+
+- Browser: Chrome oder Edge (Web Serial). Firefox ab Version 151.
+- Funktionen: Verbinden, Live-Diagramm, Betriebsart, Tara, Vorzeichen, Kalibrieren, Parameter lesen/setzen/speichern, Konsole, Aufzeichnung als CSV, Logdatei (USB-Aufzeichnung oder SD-Karte) öffnen und anzeigen.
+- Beim Verbinden startet der Nano neu: Deichsel unbelastet lassen.
+- Einrichtung GitHub Pages (einmalig): Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/docs`.
 
 ## Offene Punkte
 

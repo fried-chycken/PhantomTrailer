@@ -39,7 +39,10 @@ Angaben mit *(Vorschlag)* sind nicht am Versuchsträger erprobt.
 
 | Komponente | Hinweis |
 |---|---|
-| Laptop mit USB-Kabel (passend zum Nano) | Logging über USB-Seriell während der Fahrt; Laptop auf dem Anhänger |
+| Laptop mit USB-Kabel (passend zum Nano) | Parameter, Live-Ansicht, Logging über USB; Weboberfläche siehe [07-firmware.md](07-firmware.md#weboberfläche) |
+| *optional:* serieller microSD-Logger („OpenLog“, z. B. CJMCU-717) | Aufzeichnung ohne Laptop, z. B. für Dauerversuche; siehe [04-signalverdrahtung.md](04-signalverdrahtung.md#optional-sd-logger) |
+| *optional:* microSD-Karte bis 32 GB, FAT32 | für den Logger |
+| *optional:* Widerstände 1 kΩ und 2 kΩ | Spannungsteiler am Logger-Eingang |
 
 ## Anforderungen an den Motorcontroller
 

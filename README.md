@@ -37,10 +37,12 @@ PlatformIO project for the Arduino Nano (`src/main.cpp`).
 ```
 pio run -e nano_new -t upload     # Nano with Optiboot
 pio run -e nano_old -t upload     # clones with old bootloader
-pio device monitor                # 115200 baud, type h for help
+pio device monitor                # 250000 baud, type h for help
 ```
 
 Parameters (calibration, controller gains) are set via serial commands and stored in EEPROM. See [docs/07-firmware.md](docs/07-firmware.md).
+
+A browser-based tool for parameters, live view and log analysis (Chrome/Edge, Web Serial) is in [docs/app/](docs/app/index.html).
 
 ## License
 - Firmware (`src/`): GPL-3.0-or-later, see [LICENSE](LICENSE) / [LICENSES/GPL-3.0-or-later.txt](LICENSES/GPL-3.0-or-later.txt)

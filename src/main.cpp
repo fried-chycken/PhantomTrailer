@@ -29,6 +29,9 @@ static const uint8_t PIN_LED      = 6;   // WS2812 Daten
 // ============================================================================
 // Feste Konstanten
 // ============================================================================
+static const char     FW_VERSION[]        = "0.2.0";
+static const uint32_t SERIAL_BAUD         = 250000; // exakt bei 8 und 16 MHz (Logger, Nano)
+
 static const uint16_t CONTROL_PERIOD_MS   = 10;    // Regeltakt
 static const uint16_t TELEMETRY_PERIOD_MS = 20;    // 50 Hz
 static const uint16_t LED_PERIOD_MS       = 50;
@@ -85,7 +88,7 @@ static void setDefaults(Params &p) {
   p.fon     = 15.0f;
   p.ton     = 200;
   p.toff    = 1000;
-  p.thrmax  = 0.5f;      // fuer erste Tests auf 50 % begrenzt
+  p.thrmax  = 1.0f;      // Achtung: begrenzt bei spannungsgesteuerten Controllern die Drehzahl, nicht das Moment
   p.slew    = 0.5f;      // 0 -> 100 % in 2 s
   p.start   = START_CONTROL;  // ohne gueltige Kalibrierung wird trotzdem Messen erzwungen
   p.checksum = 0;
@@ -153,6 +156,8 @@ static uint32_t g_aboveOnSinceMs = 0;
 static uint32_t g_zeroThrottleSinceMs = 0;
 
 static const char *g_faultReason = "";
+
+static void printParams();
 
 // ============================================================================
 // Gasausgang: Timer1, phasenkorrekte 8-Bit-PWM, ca. 31,4 kHz an D9 (OC1A)
@@ -222,8 +227,8 @@ static void finishAverage() {
     } else {
       P.scale = g_calibN / (float)net;
       saveParams();
-      Serial.print(F("# Kalibrierfaktor gespeichert: "));
-      Serial.println(P.scale, 9);
+      Serial.println(F("# Kalibrierfaktor gespeichert"));
+      printParams();
     }
   }
   g_avgJob = AvgJob::NONE;
@@ -392,18 +397,20 @@ static void printTelemetry(uint32_t nowMs) {
 // ============================================================================
 // Serielle Befehle
 // ============================================================================
+// Parameter in einer Zeile, maschinenlesbar (Weboberflaeche):
+// #P scale=... target=... kp=... ki=... tau=... fon=... ton=... toff=... thrmax=... slew=... start=...
 static void printParams() {
-  Serial.print(F("# scale="));  Serial.println(P.scale, 9);
-  Serial.print(F("# target=")); Serial.println(P.target, 2);
-  Serial.print(F("# kp="));     Serial.println(P.kp, 5);
-  Serial.print(F("# ki="));     Serial.println(P.ki, 5);
-  Serial.print(F("# tau="));    Serial.println(P.tau, 1);
-  Serial.print(F("# fon="));    Serial.println(P.fon, 2);
-  Serial.print(F("# ton="));    Serial.println(P.ton);
-  Serial.print(F("# toff="));   Serial.println(P.toff);
-  Serial.print(F("# thrmax=")); Serial.println(P.thrmax, 3);
-  Serial.print(F("# slew="));   Serial.println(P.slew, 3);
-  Serial.print(F("# start="));  Serial.println(P.start);
+  Serial.print(F("#P scale="));  Serial.print(P.scale * 1.0e6f, 4);  Serial.print(F("e-6"));
+  Serial.print(F(" target="));   Serial.print(P.target, 2);
+  Serial.print(F(" kp="));       Serial.print(P.kp, 5);
+  Serial.print(F(" ki="));       Serial.print(P.ki, 5);
+  Serial.print(F(" tau="));      Serial.print(P.tau, 1);
+  Serial.print(F(" fon="));      Serial.print(P.fon, 2);
+  Serial.print(F(" ton="));      Serial.print(P.ton);
+  Serial.print(F(" toff="));     Serial.print(P.toff);
+  Serial.print(F(" thrmax="));   Serial.print(P.thrmax, 3);
+  Serial.print(F(" slew="));     Serial.print(P.slew, 3);
+  Serial.print(F(" start="));    Serial.println(P.start);
 }
 
 static void printHelp() {
@@ -413,7 +420,7 @@ static void printHelp() {
   Serial.println(F("#  z          Tara neu (nur Messen)"));
   Serial.println(F("#  k <N>      Kalibrieren mit anliegender Zugkraft N (nur Messen)"));
   Serial.println(F("#  n          Vorzeichen der Kraftmessung umkehren (nur Messen)"));
-  Serial.println(F("#  p          Parameter anzeigen"));
+  Serial.println(F("#  p          Parameter anzeigen (Zeile #P)"));
   Serial.println(F("#  s <n> <v>  Parameter setzen (RAM): target kp ki tau fon ton toff thrmax slew start"));
   Serial.println(F("#  w          Parameter im EEPROM speichern"));
   Serial.println(F("#  d          Standardwerte laden (RAM)"));
@@ -469,6 +476,7 @@ static void handleCommand(char *line) {
       P.scale = -P.scale;
       g_forceFilt = -g_forceFilt;
       Serial.println(F("# Vorzeichen umgekehrt (mit w speichern)"));
+      printParams();
       break;
     case 'p': printParams(); break;
     case 's':
@@ -479,7 +487,7 @@ static void handleCommand(char *line) {
       if (!measuring) { Serial.println(F("# nur in Betriebsart Messen")); break; }
       saveParams(); Serial.println(F("# gespeichert"));
       break;
-    case 'd': { float s = P.scale; setDefaults(P); P.scale = s; Serial.println(F("# Standardwerte geladen (Kalibrierfaktor behalten)")); break; }
+    case 'd': { float s = P.scale; setDefaults(P); P.scale = s; Serial.println(F("# Standardwerte geladen (Kalibrierfaktor behalten)")); printParams(); break; }
     case 'h': printHelp(); break;
     default: Serial.println(F("# unbekannter Befehl, h fuer Hilfe")); break;
   }
@@ -515,8 +523,9 @@ void setup() {
   g_led.setBrightness(255);
   g_led.show();
 
-  Serial.begin(115200);
-  Serial.println(F("# PhantomTrailer Nano-Firmware (ungetestet)"));
+  Serial.begin(SERIAL_BAUD);
+  Serial.print(F("#V PhantomTrailer "));
+  Serial.println(FW_VERSION);
   // Gueltige Parameter gibt es erst nach k oder w. Bis dahin ist das Vorzeichen
   // der Kraftmessung nicht bestaetigt -> Betriebsart Messen erzwingen.
   bool calibrated = loadParams();
