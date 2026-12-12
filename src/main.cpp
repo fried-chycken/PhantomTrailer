@@ -40,6 +40,12 @@ static const float    SUPPLY_V            = 5.0f;  // Versorgung Nano (5 V vom C
 static const float    THROTTLE_V_MIN      = 1.1f;  // Beginn wirksamer Gasbereich
 static const float    THROTTLE_V_MAX      = 4.2f;  // Ende wirksamer Gasbereich
 
+// Waegezelle laut Pruefschein (DYMH-106): Kennwert und Nennlast.
+// Daraus wird der Standard-Kalibrierfaktor berechnet (HX711 ratiometrisch,
+// Kanal A, Verstaerkung 128). Genauigkeit ca. +-15 %, fuer die Regelung ausreichend.
+static const float    LC_SENS_MV_PER_V    = 1.1f;
+static const float    LC_CAPACITY_KG      = 200.0f;
+
 // ============================================================================
 // Parameter (EEPROM)
 // ============================================================================
@@ -70,7 +76,8 @@ static Params P;
 static void setDefaults(Params &p) {
   p.magic   = PARAM_MAGIC;
   p.version = PARAM_VERSION;
-  p.scale   = 1.0e-3f;   // Platzhalter, muss kalibriert werden (Befehl k)
+  // N pro Zaehlschritt = Nennlast [N] / (Kennwert * 128 * 2^24); Zug positiv bei weiss an A+
+  p.scale   = (LC_CAPACITY_KG * 9.80665f) / (LC_SENS_MV_PER_V * 1.0e-3f * 128.0f * 16777216.0f);
   p.target  = 5.0f;
   p.kp      = 0.01f;     // 10 N ueber Soll -> 10 % Gas
   p.ki      = 0.005f;
@@ -80,7 +87,7 @@ static void setDefaults(Params &p) {
   p.toff    = 1000;
   p.thrmax  = 0.5f;      // fuer erste Tests auf 50 % begrenzt
   p.slew    = 0.5f;      // 0 -> 100 % in 2 s
-  p.start   = START_MEASURE;
+  p.start   = START_CONTROL;  // ohne gueltige Kalibrierung wird trotzdem Messen erzwungen
   p.checksum = 0;
 }
 
@@ -405,6 +412,7 @@ static void printHelp() {
   Serial.println(F("#  r          Betriebsart Regelung"));
   Serial.println(F("#  z          Tara neu (nur Messen)"));
   Serial.println(F("#  k <N>      Kalibrieren mit anliegender Zugkraft N (nur Messen)"));
+  Serial.println(F("#  n          Vorzeichen der Kraftmessung umkehren (nur Messen)"));
   Serial.println(F("#  p          Parameter anzeigen"));
   Serial.println(F("#  s <n> <v>  Parameter setzen (RAM): target kp ki tau fon ton toff thrmax slew start"));
   Serial.println(F("#  w          Parameter im EEPROM speichern"));
@@ -456,6 +464,12 @@ static void handleCommand(char *line) {
       Serial.println(F("# Kalibrierung laeuft, Last ruhig halten ..."));
       startAverage(AvgJob::CALIB, (float)atof(a1));
       break;
+    case 'n':
+      if (!measuring) { Serial.println(F("# nur in Betriebsart Messen")); break; }
+      P.scale = -P.scale;
+      g_forceFilt = -g_forceFilt;
+      Serial.println(F("# Vorzeichen umgekehrt (mit w speichern)"));
+      break;
     case 'p': printParams(); break;
     case 's':
       if (!a1 || !a2 || !setParam(a1, (float)atof(a2))) Serial.println(F("# unbekannter Parameter"));
@@ -503,12 +517,18 @@ void setup() {
 
   Serial.begin(115200);
   Serial.println(F("# PhantomTrailer Nano-Firmware (ungetestet)"));
-  if (!loadParams()) Serial.println(F("# EEPROM leer/ungueltig: Standardwerte, bitte kalibrieren"));
+  // Gueltige Parameter gibt es erst nach k oder w. Bis dahin ist das Vorzeichen
+  // der Kraftmessung nicht bestaetigt -> Betriebsart Messen erzwingen.
+  bool calibrated = loadParams();
+  if (!calibrated) {
+    Serial.println(F("# EEPROM leer: Standardwerte (Datenblatt). Vorzeichen pruefen (Zug positiv?),"));
+    Serial.println(F("# ggf. n, dann w. Bis dahin Betriebsart Messen erzwungen."));
+  }
   printParams();
   printHelp();
   printHeader();
 
-  g_mode = (P.start == START_CONTROL) ? Mode::CONTROL : Mode::MEASURE;
+  g_mode = (calibrated && P.start == START_CONTROL) ? Mode::CONTROL : Mode::MEASURE;
 
   g_hx.begin(PIN_HX_DT, PIN_HX_SCK, 128);
   g_lastSampleMs = millis();

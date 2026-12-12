@@ -17,12 +17,12 @@ Akku ab, Nano über USB versorgt, Controller nicht angeschlossen.
 
 | Prüfung | Soll |
 |---|---|
-| LED nach Einschalten | blau blinkend, dann cyan (Messen) |
+| LED nach Einschalten | blau blinkend, dann cyan (Messen; erzwungen, solange nichts im EEPROM gespeichert ist) |
 | HX711 liefert Werte | Spalte `sps` ca. 80 |
 | Tara nach Einschalten | `F_N` ≈ 0 ohne Last |
-| Zug an der Deichsel | Kraft positiv |
+| Zug an der Deichsel | Kraft positiv (sonst `n`); danach `w` speichern |
 | Druck auf die Deichsel | Kraft negativ |
-| Kalibrierung (`z`, dann `k <N>`) | bekannte Last ± wenige Prozent |
+| optional: Kalibrierung (`z`, dann `k <N>`) | bekannte Last ± wenige Prozent |
 | Bremsschalter | Spalte `bremse` = 1, LED gelb |
 | HX711-Stecker abziehen | LED rot blinkend, `# FAULT` |
 

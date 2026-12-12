@@ -13,16 +13,19 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## Anschluss
 
-| Wägezelle | HX711 |
-|---|---|
-| Speisung + | E+ |
-| Speisung − | E− |
-| Signal + | A+ |
-| Signal − | A− |
+| Wägezelle | DYMH-106 (laut Prüfschein) | HX711 |
+|---|---|---|
+| Speisung + | rot | E+ |
+| Speisung − | schwarz | E− |
+| Signal + bei Zug | weiß | A+ |
+| Signal − bei Zug | grün | A− |
+| Schirm | gelb/silber | GND (nur am HX711) |
 
-Farbcode der Adern laut Datenblatt bzw. Etikett der Wägezelle prüfen; er ist nicht bei allen Herstellern gleich.
+Bei anderen Wägezellen Farbcode laut Datenblatt prüfen; er ist nicht bei allen Herstellern gleich. Die Angabe „Signal +“ im Datenblatt bezieht sich oft auf Druck; für diese Anwendung zählt die Polarität bei **Zug**.
 
-**Vorzeichen:** Konvention ist *Zug positiv*. Zeigt die Messung bei Zug negative Werte, A+ und A− tauschen oder das Vorzeichen des Kalibrierfaktors umkehren.
+**Vorzeichen:** Konvention ist *Zug positiv*. Zeigt die Messung bei Zug negative Werte, A+ und A− tauschen oder mit dem Befehl `n` das Vorzeichen umkehren.
+
+**Kennwerte DYMH-106 (Prüfschein):** 1,1 mV/V, Nennlast 200 kg, Speisung 5–15 V, 350 Ω.
 
 ## HX711 auf 80 SPS umstellen
 
@@ -42,6 +45,8 @@ Farbcode der Adern laut Datenblatt bzw. Etikett der Wägezelle prüfen; er ist n
    - Zug mit Kofferwaage/Federwaage in Deichselrichtung.
 3. Mit der Firmware: In Betriebsart Messen zuerst `z` (Tara) ohne Last, dann Last anlegen und `k <Kraft in N>` senden, z. B. `k 98.1` für 10 kg. Der Faktor wird berechnet und im EEPROM gespeichert.
 4. Kontrolle: Mit anderen Lasten (z. B. 50 N, 200 N) die angezeigte Kraft prüfen.
+
+Ohne Kalibrierung verwendet die Firmware einen aus dem Datenblatt berechneten Faktor (Nennlast ÷ (Kennwert × 128 × 2²⁴), für DYMH-106: 8,3 · 10⁻⁴ N pro Zählschritt). Bei HX711-Modulen, die die Zelle direkt mit 5 V statt mit der internen Referenz speisen, weicht er um bis zu ca. 15 % ab. Für andere Wägezellen die Konstanten `LC_SENS_MV_PER_V` und `LC_CAPACITY_KG` in `src/main.cpp` anpassen.
 
 Die Genauigkeit ist unkritisch: Ein Fehler von 10 % verschiebt nur die Schwellen um 1–2 N. Wichtig sind Vorzeichen und Größenordnung. Der Kalibrierfaktor ändert sich im Betrieb praktisch nicht und muss nur einmal pro Aufbau bestimmt werden.
 

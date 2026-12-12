@@ -22,7 +22,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 | Regeltakt | 10 ms |
 | Kraftmessung | HX711 an A0/A1, Kanal A, Verstärkung 128, Abfrage ohne Warten (80 SPS) |
 | Tara | bei jedem Start, Mittelwert über 80 Messwerte (ca. 1 s) |
-| Kalibrierfaktor | im EEPROM, gesetzt mit Befehl `k` |
+| Kalibrierfaktor | Standard aus Datenblatt der Wägezelle; genauer mit Befehl `k`; im EEPROM |
 | Filter | Tiefpass erster Ordnung, Zeitkonstante `tau` |
 | Regler | PI, Abweichung = Zugkraft − Sollwert (mehr Zug → mehr Gas), Anti-Windup |
 | Gasausgang | Timer1-PWM ca. 31,4 kHz an D9, 8 Bit; 0–100 % → 1,1–4,2 V; Ruhe 0 V |
@@ -40,7 +40,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 Einschalten → STARTUP (Tara, LED blau blinkend)
                 │ Tara fertig
                 ▼
-        Betriebsart laut Parameter `start`
+        Betriebsart laut Parameter `start` (Standard: Regelung)
+        ohne gespeicherte Parameter im EEPROM (frisch geflasht): immer Messen
 
   Messen (`m`)       MEASURE: Gas immer 0
   Regelung (`r`)     IDLE ──(Bremse offen UND F > fon für ton)──► CONTROL
@@ -78,6 +79,7 @@ Serieller Monitor mit 115200 Baud, Zeilenende LF oder CR+LF.
 | `r` | Betriebsart Regelung | – |
 | `z` | Tara neu aufnehmen | nur in Messen |
 | `k <N>` | Kalibrieren: aktuell anliegende Zugkraft in N; Faktor wird im EEPROM gespeichert | nur in Messen |
+| `n` | Vorzeichen der Kraftmessung umkehren (mit `w` speichern) | nur in Messen |
 | `p` | Parameter anzeigen | – |
 | `s <name> <wert>` | Parameter setzen (nur RAM) | – |
 | `w` | Parameter im EEPROM speichern | nur in Messen |
@@ -88,7 +90,7 @@ Serieller Monitor mit 115200 Baud, Zeilenende LF oder CR+LF.
 
 | Name | Standard | Bedeutung |
 |---|---|---|
-| `scale` | 0,001 (Platzhalter) | Kalibrierfaktor N pro Zählschritt; nur über `k` |
+| `scale` | 8,3 · 10⁻⁴ (aus Datenblatt DYMH-106) | Kalibrierfaktor N pro Zählschritt; über `k` oder `n` |
 | `target` | 5 N | Sollwert Restzugkraft |
 | `kp` | 0,01 /N | 10 N über Soll → 10 % Gas |
 | `ki` | 0,005 /(N·s) | Integralanteil |
@@ -98,9 +100,11 @@ Serieller Monitor mit 115200 Baud, Zeilenende LF oder CR+LF.
 | `toff` | 1000 ms | Gas 0 für diese Dauer → IDLE |
 | `thrmax` | 0,5 | maximales Gas (0–1) |
 | `slew` | 0,5 /s | maximaler Gasanstieg (0 → 100 % in 2 s) |
-| `start` | 0 | Betriebsart nach dem Start: 0 = Messen, 1 = Regelung |
+| `start` | 1 | Betriebsart nach dem Start: 0 = Messen, 1 = Regelung |
 
-Für Fahrten ohne Laptop: `s start 1`, dann `m` und `w`.
+Nach dem Start ist die Regelung aktiv; ein Laptop ist für den Fahrbetrieb nicht nötig. Ausnahme: Solange keine Parameter im EEPROM stehen (frisch geflashter Nano), startet die Firmware immer in Messen, weil das Vorzeichen der Kraftmessung noch nicht bestätigt ist. Erstinbetriebnahme: an der Deichsel ziehen, `F_N` muss positiv sein (sonst `n`), dann `w`. Eine Kalibrierung mit `k` ist optional. Für Arbeiten am Tisch dauerhaft Messen: `m`, `s start 0`, `w`.
+
+Hinweis: Beim Öffnen der seriellen Verbindung startet der Nano neu (Reset über DTR). Dabei wird die Tara neu aufgenommen; Deichsel beim Verbinden nicht belasten.
 
 ## Telemetrie
 
