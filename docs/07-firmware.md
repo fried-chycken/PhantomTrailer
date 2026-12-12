@@ -141,7 +141,9 @@ Optional, Verdrahtung siehe [04-signalverdrahtung.md](04-signalverdrahtung.md#op
 `docs/app/index.html`, im Browser über GitHub Pages: `https://<benutzer>.github.io/PhantomTrailer/app/`
 
 - Browser: Chrome oder Edge (Web Serial). Firefox ab Version 151.
+- Offline: Die Seite ist eine einzelne Datei ohne externe Abhängigkeiten. `index.html` herunterladen bzw. aus dem Repo nehmen und lokal im Browser öffnen; Internet ist dafür nicht nötig.
 - Funktionen: Verbinden, Live-Diagramm, Betriebsart, Tara, Vorzeichen, Kalibrieren, Parameter lesen/setzen/speichern, Konsole, Aufzeichnung als CSV, Logdatei (USB-Aufzeichnung oder SD-Karte) öffnen und anzeigen.
+- Firmware aufspielen (Reiter „Firmware“): `.hex`-Datei wählen (PlatformIO: `.pio/build/nano_new/firmware.hex`), Bootloader „automatisch“, „neu“ (Optiboot, 115200 Baud) oder „alt“ (57600 Baud). Die Seite setzt den Nano über DTR zurück, schreibt und prüft die Firmware. Zündung vorher aus. Parameter im EEPROM bleiben erhalten. Reagiert der Bootloader nicht: während „Aufspielen“ kurz die Reset-Taste des Nano drücken.
 - Beim Verbinden startet der Nano neu: Deichsel unbelastet lassen.
 - Einrichtung GitHub Pages (einmalig): Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/docs`.
 
@@ -152,4 +154,5 @@ Optional, Verdrahtung siehe [04-signalverdrahtung.md](04-signalverdrahtung.md#op
 - LOCKOUT-Zustand (Auflaufen mit hoher Kraft) und dessen Verlassen.
 - Anfahrhilfe aus dem Stand: Erkennbarkeit anhand geloggter Anfahrvorgänge prüfen.
 - Gasgriff für langsamen Rangierbetrieb.
-- Kalibrierung per Taster (D5 vorgesehen), Aufspielen per Browser.
+- Kalibrierung per Taster (D5 vorgesehen).
+- Automatisches Übersetzen der Firmware (GitHub Actions) als Release-Anhang.
