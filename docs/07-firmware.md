@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## Übersetzen und Aufspielen
 
-**Fertige Firmware:** GitHub übersetzt die Firmware bei jedem Push automatisch (`.github/workflows/firmware.yml`). Zu jeder Version gibt es unter „Releases“ eine Datei `phantomtrailer-<version>.hex`, die sich über die [Weboberfläche](#weboberfläche) aufspielen lässt – ohne PlatformIO. Zwischenstände ohne Release: Reiter „Actions“ → Lauf auswählen → „Artifacts“.
+**Fertige Firmware:** GitHub übersetzt die Firmware bei jedem Push automatisch (`.github/workflows/firmware.yml`). Zu jeder Version gibt es unter „Releases“ eine Datei `phantomtrailer-<version>.hex`, die sich über die [Weboberfläche](#weboberfläche) aufspielen lässt – ohne PlatformIO. Die Weboberfläche kann die neueste Version auch direkt laden. Zwischenstände ohne Release: Reiter „Actions“ → Lauf auswählen → „Artifacts“.
 
 **Selbst übersetzen:**
 
@@ -70,6 +70,7 @@ Nicht umgesetzt: LOCKOUT, Anfahrhilfe, Geschwindigkeitsbegrenzung, Gasgriff für
 | erste LED cyan | Betriebsart Messen |
 | erste LED grün pulsierend | Regelung bereit (IDLE), keine Unterstützung |
 | grüner Balken, 1–10 LEDs | Regelung aktiv (CONTROL): eine LED je angefangene 10 % Gas, mindestens eine |
+| 10. LED an | Gas über 90 % (über ca. 4,2 V): Motor am Limit, mehr Unterstützung ist nicht möglich (z. B. Fahrrad schneller als die Höchstdrehzahl des Motors) |
 | alle gelb | Bremse aktiv |
 | alle rot blinkend | FAULT |
 
@@ -149,9 +150,9 @@ Optional, Verdrahtung siehe [04-signalverdrahtung.md](04-signalverdrahtung.md#op
 - Browser: Chrome oder Edge (Web Serial). Firefox ab Version 151.
 - Offline: Die Seite ist eine einzelne Datei ohne externe Abhängigkeiten. `index.html` herunterladen bzw. aus dem Repo nehmen und lokal im Browser öffnen; Internet ist dafür nicht nötig.
 - Funktionen: Verbinden, Live-Diagramm, Betriebsart, Tara, Vorzeichen, Kalibrieren, Parameter lesen/setzen/speichern, Konsole, Aufzeichnung als CSV, Logdatei (USB-Aufzeichnung oder SD-Karte) öffnen und anzeigen.
-- Firmware aufspielen (Reiter „Firmware“): `.hex`-Datei wählen (PlatformIO: `.pio/build/nano_new/firmware.hex`), Bootloader „automatisch“, „neu“ (Optiboot, 115200 Baud) oder „alt“ (57600 Baud). Die Seite setzt den Nano über DTR zurück, schreibt und prüft die Firmware. Zündung vorher aus. Parameter im EEPROM bleiben erhalten. Reagiert der Bootloader nicht: während „Aufspielen“ kurz die Reset-Taste des Nano drücken.
+- Firmware aufspielen (Reiter „Firmware“): „Neueste Version von GitHub laden“ (Internet nötig) oder eigene `.hex`-Datei wählen (PlatformIO: `.pio/build/nano_new/firmware.hex`), Bootloader „automatisch“, „neu“ (Optiboot, 115200 Baud) oder „alt“ (57600 Baud). Die Seite setzt den Nano über DTR zurück, schreibt und prüft die Firmware. Zündung vorher aus. Parameter im EEPROM bleiben erhalten. Reagiert der Bootloader nicht: während „Aufspielen“ kurz die Reset-Taste des Nano drücken.
 - Beim Verbinden startet der Nano neu: Deichsel unbelastet lassen.
-- Einrichtung GitHub Pages (einmalig): Settings → Pages → „Deploy from a branch“, Branch `main`, Ordner `/docs`.
+- Einrichtung GitHub Pages (einmalig): Settings → Pages → Source „GitHub Actions“. Der Workflow `.github/workflows/firmware.yml` baut die Seite aus `docs/` und legt die Firmware des neuesten Releases unter `app/firmware/latest.hex` ab (Release-Dateien selbst kann ein Browser wegen fehlender CORS-Freigabe nicht direkt laden).
 
 ## Offene Punkte
 

@@ -1,11 +1,17 @@
 # SPDX-FileCopyrightText: 2026 PhantomTrailer contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Uebersetzt die Firmware bei jedem Push.
-# Bei einem Versions-Tag (z. B. v0.2.0) wird zusaetzlich ein Release mit der .hex angelegt.
-# Der Tag muss zu FW_VERSION in src/main.cpp passen.
+# 1. firmware: uebersetzt die Firmware bei jedem Push.
+#    Bei einem Versions-Tag (z. B. v0.3.0) wird zusaetzlich ein Release mit der .hex angelegt.
+#    Der Tag muss zu FW_VERSION in src/main.cpp passen.
+# 2. site:     baut die GitHub-Pages-Seite aus docs/ (Anleitung + Weboberflaeche) und legt
+#    die .hex des neuesten Releases unter app/firmware/ ab, damit die Weboberflaeche sie
+#    direkt laden kann (Release-Downloads selbst sind fuer Browser per CORS gesperrt).
+# 3. deploy:   veroeffentlicht die Seite.
+#
+# Einstellung im Repo: Settings -> Pages -> Source: "GitHub Actions".
 
-name: Firmware
+name: Firmware und Webseite
 
 on:
   push:
@@ -14,12 +20,16 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: write
+# Laeufe nacheinander abarbeiten, damit eine aeltere Firmware nie eine neuere auf der Seite ueberschreibt.
+concurrency:
+  group: build-and-pages
+  cancel-in-progress: false
 
 jobs:
-  build:
+  firmware:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
 
@@ -38,7 +48,7 @@ jobs:
         run: |
           fw=$(grep -oP 'FW_VERSION\[\]\s*=\s*"\K[^"]+' src/main.cpp)
           echo "fw=$fw" >> "$GITHUB_OUTPUT"
-          echo "Firmware-Version: $fw"
+          echo "Ausgeloest durch: $GITHUB_REF  Firmware-Version: $fw"
           if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "v$fw" ]]; then
             echo "::error::Tag $GITHUB_REF_NAME passt nicht zu FW_VERSION $fw in src/main.cpp"
             exit 1
@@ -63,3 +73,54 @@ jobs:
           gh release create "$GITHUB_REF_NAME" out/*.hex \
             --title "PhantomTrailer $GITHUB_REF_NAME" \
             --generate-notes
+
+  site:
+    needs: firmware
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/configure-pages@v6
+
+      - name: Seite aus docs/ bauen (Jekyll)
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site
+
+      - name: Firmware des neuesten Releases beilegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo mkdir -p _site/app/firmware
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null || true)
+          if [ -n "$tag" ]; then
+            mkdir -p /tmp/fw
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.hex' --dir /tmp/fw
+            f=$(ls /tmp/fw/*.hex | head -n 1)
+            sudo cp "$f" _site/app/firmware/latest.hex
+            printf '{"version":"%s","file":"%s","date":"%s"}\n' "${tag#v}" "$(basename "$f")" "$(date -u +%F)" \
+              | sudo tee _site/app/firmware/latest.json
+          else
+            echo '{"version":null}' | sudo tee _site/app/firmware/latest.json
+          fi
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./_site
+
+  deploy:
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
