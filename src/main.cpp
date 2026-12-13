@@ -29,19 +29,22 @@ static const uint8_t PIN_LED      = 6;   // WS2812 Daten
 // ============================================================================
 // Feste Konstanten
 // ============================================================================
-static const char     FW_VERSION[]        = "0.2.0";
+static const char     FW_VERSION[]        = "0.3.0";
 static const uint32_t SERIAL_BAUD         = 250000; // exakt bei 8 und 16 MHz (Logger, Nano)
 
 static const uint16_t CONTROL_PERIOD_MS   = 10;    // Regeltakt
 static const uint16_t TELEMETRY_PERIOD_MS = 20;    // 50 Hz
-static const uint16_t LED_PERIOD_MS       = 50;
+static const uint16_t LED_PERIOD_MS       = 40;    // 25 Hz
+static const uint8_t  LED_COUNT           = 10;    // NeoPixel-Streifen, 10 Stufen a 10 % Gas
+static const uint8_t  LED_LEVEL           = 60;    // Helligkeit 0..255 (Stromaufnahme aus dem 5-V-Ausgang begrenzen)
+static const uint16_t LED_RX_HOLDOFF_MS   = 50;    // nach Empfang seriell keine LED-Ausgabe (show() sperrt Interrupts)
 static const uint16_t HX_TIMEOUT_MS       = 100;   // kein Messwert -> FAULT
 static const uint16_t HX_STARTUP_TIMEOUT_MS = 1000;
 static const uint8_t  AVG_SAMPLES         = 80;    // Tara/Kalibrierung: ca. 1 s bei 80 SPS
 static const uint8_t  BRAKE_DEBOUNCE_MS   = 20;
 static const float    SUPPLY_V            = 5.0f;  // Versorgung Nano (5 V vom Controller)
 static const float    THROTTLE_V_MIN      = 1.1f;  // Beginn wirksamer Gasbereich
-static const float    THROTTLE_V_MAX      = 4.2f;  // Ende wirksamer Gasbereich
+static const float    THROTTLE_V_MAX      = 4.5f;  // Datenblatt: 4,2 V; etwas darueber, damit Vollgas sicher erreicht wird
 
 // Waegezelle laut Pruefschein (DYMH-106): Kennwert und Nennlast.
 // Daraus wird der Standard-Kalibrierfaktor berechnet (HX711 ratiometrisch,
@@ -135,7 +138,7 @@ static float   g_calibN = 0.0f;
 // Signale
 // ============================================================================
 static HX711 g_hx;
-static Adafruit_NeoPixel g_led(1, PIN_LED, NEO_GRB + NEO_KHZ800);
+static Adafruit_NeoPixel g_led(LED_COUNT, PIN_LED, NEO_GRB + NEO_KHZ800);
 
 static int32_t  g_raw = 0;
 static int32_t  g_tare = 0;
@@ -156,6 +159,7 @@ static uint32_t g_aboveOnSinceMs = 0;
 static uint32_t g_zeroThrottleSinceMs = 0;
 
 static const char *g_faultReason = "";
+static uint32_t g_lastRxMs = 0;   // letzter Empfang auf der seriellen Schnittstelle
 
 static void printParams();
 
@@ -355,24 +359,42 @@ static void controlStep(uint32_t nowMs) {
 // ============================================================================
 // Statusanzeige
 // ============================================================================
+// Streifen mit LED_COUNT LEDs, LED 0 = erste LED am Dateneingang.
+//   Start / Tara / Kalibrierung : LED 0 blau blinkend
+//   Messen                      : LED 0 cyan
+//   Bereit (IDLE)               : LED 0 gruen pulsierend
+//   Regelung (CONTROL)          : Balken, 1 LED je angefangene 10 % Gas (mind. 1)
+//   Bremse                      : alle gelb
+//   Fehler (FAULT)              : alle rot blinkend
 static void updateLed(uint32_t nowMs) {
+  // show() sperrt die Interrupts fuer ca. 0,3 ms. Waehrend Befehle eintreffen,
+  // wuerden dabei Zeichen verloren gehen -> Ausgabe kurz aussetzen.
+  if ((nowMs - g_lastRxMs) < LED_RX_HOLDOFF_MS) return;
+
+  const uint8_t L = LED_LEVEL;
   bool blink = ((nowMs / 250) % 2) == 0;
-  uint32_t c = 0;
+  g_led.clear();
+
   if (g_state == State::FAULT) {
-    c = blink ? g_led.Color(80, 0, 0) : 0;
+    if (blink) g_led.fill(g_led.Color(L, 0, 0));
   } else if (g_state == State::STARTUP || g_avgJob != AvgJob::NONE) {
-    c = blink ? g_led.Color(0, 0, 80) : 0;
+    if (blink) g_led.setPixelColor(0, g_led.Color(0, 0, L));
   } else if (g_brake) {
-    c = g_led.Color(80, 60, 0);
+    g_led.fill(g_led.Color(L, (uint8_t)(L * 3 / 4), 0));
   } else if (g_state == State::MEASURE) {
-    c = g_led.Color(0, 50, 50);
+    g_led.setPixelColor(0, g_led.Color(0, L, L));
   } else if (g_state == State::IDLE) {
-    c = g_led.Color(0, 10, 0);
+    // Pulsieren mit 2 s Periode, Dreieck zwischen 5 % und 100 % von L
+    uint16_t ph = nowMs % 2000;
+    uint16_t tri = (ph < 1000) ? ph : (2000 - ph);          // 0..1000
+    uint8_t g = (uint8_t)(L / 20 + (uint32_t)(L - L / 20) * tri / 1000);
+    g_led.setPixelColor(0, g_led.Color(0, g, 0));
   } else if (g_state == State::CONTROL) {
-    uint8_t g = (uint8_t)(30 + 200 * g_throttle);
-    c = g_led.Color(0, g, 0);
+    uint8_t n = (uint8_t)ceilf(g_throttle * LED_COUNT - 0.001f);
+    if (n < 1) n = 1;
+    if (n > LED_COUNT) n = LED_COUNT;
+    g_led.fill(g_led.Color(0, L, 0), 0, n);
   }
-  g_led.setPixelColor(0, c);
   g_led.show();
 }
 
@@ -497,6 +519,7 @@ static void pollSerial() {
   static char buf[40];
   static uint8_t len = 0;
   while (Serial.available()) {
+    g_lastRxMs = millis();
     char c = (char)Serial.read();
     if (c == '\r') continue;
     if (c == '\n') {

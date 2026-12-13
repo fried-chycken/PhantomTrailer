@@ -29,13 +29,13 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 | Kalibrierfaktor | Standard aus Datenblatt der Wägezelle; genauer mit Befehl `k`; im EEPROM |
 | Filter | Tiefpass erster Ordnung, Zeitkonstante `tau` |
 | Regler | PI, Abweichung = Zugkraft − Sollwert (mehr Zug → mehr Gas), Anti-Windup |
-| Gasausgang | Timer1-PWM ca. 31,4 kHz an D9, 8 Bit; 0–100 % → 1,1–4,2 V; Ruhe 0 V |
+| Gasausgang | Timer1-PWM ca. 31,4 kHz an D9, 8 Bit; 0–100 % → 1,1–4,5 V; Ruhe 0 V |
 | Rampe | Anstieg begrenzt (`slew`), Absenken sofort |
 | Gasbegrenzung | `thrmax` (Standard 100 %). Bei spannungsgesteuerten Controllern begrenzt das die Drehzahl, nicht das Moment. |
 | Bremsschalter | D4, entprellt (20 ms); aktiv → Gas sofort 0 |
 | HX711-Überwachung | kein Messwert > 100 ms → FAULT |
 | Watchdog | 250 ms |
-| Statusanzeige | 1× WS2812 an D6 |
+| Statusanzeige | WS2812-Streifen mit 10 LEDs an D6 |
 | Telemetrie | USB-Seriell, 250000 Baud, CSV mit 50 Hz |
 
 ## Betriebsarten und Zustände
@@ -66,12 +66,14 @@ Nicht umgesetzt: LOCKOUT, Anfahrhilfe, Geschwindigkeitsbegrenzung, Gasgriff für
 
 | Anzeige | Bedeutung |
 |---|---|
-| blau blinkend | Start / Tara oder Kalibrierung läuft |
-| cyan | Betriebsart Messen |
-| grün gedimmt | Regelung bereit (IDLE) |
-| grün, Helligkeit nach Gas | Regelung aktiv (CONTROL) |
-| gelb | Bremse aktiv |
-| rot blinkend | FAULT |
+| erste LED blau blinkend | Start / Tara oder Kalibrierung läuft |
+| erste LED cyan | Betriebsart Messen |
+| erste LED grün pulsierend | Regelung bereit (IDLE), keine Unterstützung |
+| grüner Balken, 1–10 LEDs | Regelung aktiv (CONTROL): eine LED je angefangene 10 % Gas, mindestens eine |
+| alle gelb | Bremse aktiv |
+| alle rot blinkend | FAULT |
+
+Während Befehle über die serielle Schnittstelle eintreffen, setzt die Anzeige für ca. 50 ms aus (die LED-Ausgabe sperrt kurz die Interrupts und würde sonst Zeichen verschlucken).
 
 ## Serielle Befehle
 

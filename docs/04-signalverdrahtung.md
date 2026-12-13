@@ -13,7 +13,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 | GND | Masse | Controller GND (gemeinsame Masse) |
 | D9 | Gas-PWM (Timer1) | über RC-Tiefpass an Controller „Handle signal“ |
 | D4 | Bremsschalter (INPUT_PULLUP) | Bremsschalter, parallel zu Controller „Low brake“ |
-| D6 | Statusanzeige | WS2812 (NeoPixel), Daten-Eingang |
+| D6 | Statusanzeige | WS2812-Streifen (10 LEDs), Daten-Eingang |
 | D5 | frei (vorgesehen für Taster) | – |
 | A0 | HX711 DT | HX711 |
 | A1 | HX711 SCK | HX711 |
@@ -39,7 +39,7 @@ GND ──────┴────────────────┴─�
 
 - PWM-Frequenz ca. 31 kHz (Timer1). Zeitkonstante R1·C1 = 10 ms, Restwelligkeit < 5 mV.
 - R2 zieht den Pin auf 0 V, solange der Nano im Reset oder unversorgt ist (Pins hochohmig). Gas 0 V liegt unter der Ansprechschwelle (1,1 V) → Motor aus.
-- Wirksamer Bereich laut Datenblatt: 1,1–4,2 V. Die Firmware bildet 0–100 % Gas auf diesen Bereich ab; Ruhewert ist 0 V.
+- Wirksamer Bereich laut Datenblatt: 1,1–4,2 V. Die Firmware bildet 0–100 % Gas auf 1,1–4,5 V ab, damit Vollgas auch bei etwas niedrigerer 5-V-Versorgung oder Spannungsverlust an R1 sicher erreicht wird; Ruhewert ist 0 V. Spannungen über 4,2 V ändern nichts mehr (ein Gasgriff am Versuchsträger liefert ca. 4,3 V; ein Poti, das laut Datenblatt zulässig ist, liefert bis zur vollen Gasgriff-Versorgung).
 - Controller-Anschluss „Handle power supply“ (5 V für Gasgriff) bleibt frei.
 
 **Eingangswiderstand des Gaseingangs prüfen:** Der Eingangswiderstand ist im Datenblatt nicht angegeben. R1 bildet mit ihm einen Spannungsteiler. Prüfung: Nano mit 100 % PWM ausgeben lassen (Motor aufgebockt oder Phasen abgeklemmt), Spannung am Gaseingang messen. Liegt sie unter 4,2 V, R1 auf 1 kΩ und C1 auf 10 µF ändern (gleiche Zeitkonstante).
@@ -64,10 +64,14 @@ GND ─────────────┘
 ## Statusanzeige (NeoPixel)
 
 ```
-Nano D6 ──[ 330 Ω ]──► WS2812 DIN
-5 V ─────────────────► WS2812 5V ──┬──
-GND ─────────────────► WS2812 GND ─┴── 100 nF direkt an der LED
+Nano D6 ──[ 330 Ω ]──► Streifen DIN (erste LED)
+5 V ─────────────────► Streifen 5V ──┬──
+GND ─────────────────► Streifen GND ─┴── 100–470 µF am Streifenanfang
 ```
+
+- 10 LEDs; die erste LED (am Dateneingang) zeigt den Zustand, alle zehn zusammen die Unterstützung in 10-%-Stufen.
+- Die Firmware begrenzt die Helligkeit; Stromaufnahme höchstens ca. 80 mA (alle LEDs gelb bei Bremse). Die Belastbarkeit des 5-V-Ausgangs am Controller ist nicht angegeben: Spannung am Nano bei leuchtendem Streifen prüfen (≥ 4,7 V).
+- Streifen so montieren, dass die erste LED dort sitzt, wo „wenig Unterstützung“ angezeigt werden soll.
 
 Bedeutung der Farben: siehe [07-firmware.md](07-firmware.md#statusanzeige-neopixel).
 

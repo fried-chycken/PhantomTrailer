@@ -29,7 +29,7 @@ flowchart LR
 | Vbat | Akku | Controller | 36 V nominal | Leistung |
 | Electric door lock | Zündschalter | Controller | Vbat = Ein | Controller freigeben |
 | +5 V | Controller | Nano (5V-Pin), HX711 | 5 V | Versorgung Steuerung |
-| Gas | Nano D9 (PWM + Tiefpass) | Controller „Handle signal“ | 0–5 V (wirksam 1,1–4,2 V) | Motorleistung |
+| Gas | Nano D9 (PWM + Tiefpass) | Controller „Handle signal“ | 0–5 V (Firmware: 1,1–4,5 V; Datenblatt wirksam bis 4,2 V) | Motorleistung |
 | DT, SCK | HX711 | Nano A0, A1 | 5 V Logik | Kraftmesswert |
 | Bremse | Bremsschalter | Controller „Low brake“ **und** Nano D4 | GND = Bremse aktiv | Abschaltung beim Auflaufen |
 | USB | Nano | Laptop | – | Telemetrie, Firmware-Upload |

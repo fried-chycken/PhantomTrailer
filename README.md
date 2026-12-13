@@ -22,7 +22,7 @@ Electric assist for three-wheeled cargo bike trailers (e.g. Carla Cargo, AleXarg
 - Arduino Nano (ATmega328P), HX711 load cell amplifier, load cell (e.g. DYMH-106)
 - BLDC controller with analog throttle input (1.1-4.2 V) and low brake input
 - 36 V e-bike battery, 20" hub motor
-- WS2812 status LED
+- WS2812 LED strip (10 LEDs) as status and assist level display
 
 ## Documentation
 

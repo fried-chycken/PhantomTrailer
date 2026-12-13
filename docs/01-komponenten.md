@@ -31,7 +31,7 @@ Angaben mit *(Vorschlag)* sind nicht am Versuchsträger erprobt.
 | Kondensator | 1 µF, Keramik oder Folie, ≥ 10 V | 1 | Gas-Tiefpass |
 | Leitung Wägezelle | 4-adrig, geschirmt | – | Wägezelle ↔ HX711 |
 | Leitung Signal | Litze 0,14–0,25 mm² | – | Gas, Bremse, 5 V |
-| Statusanzeige | WS2812 (NeoPixel), einzeln | 1 | mit 330 Ω und 100 nF |
+| Statusanzeige | WS2812-Streifen (NeoPixel), 10 LEDs | 1 | mit 330 Ω und 100–470 µF |
 | Not-Aus-Taster | Öffner, ≥ 50 V DC | 1 | in der Zündleitung, siehe [03-leistungsverdrahtung.md](03-leistungsverdrahtung.md) |
 | Gehäuse | spritzwassergeschützt | 1 | Für Nano und HX711 |
 
