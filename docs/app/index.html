@@ -490,7 +490,10 @@ function updateStats() {
 // ---------------------------------------------------------------------------
 function setupCanvas(cv) {
   const dpr = window.devicePixelRatio || 1;
-  const w = cv.clientWidth, h = cv.getAttribute("height") * 1;
+  // Logische Hoehe einmal aus dem HTML-Attribut merken: cv.height (Pixel) ueberschreibt das Attribut,
+  // bei Bildschirmskalierung != 100 % wuerde das Diagramm sonst bei jedem Bild wachsen.
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = Number(cv.dataset.h);
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     cv.style.height = h + "px";
