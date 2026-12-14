@@ -29,6 +29,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
   nav button { background: none; border: none; color: var(--muted); font: inherit; padding: 6px 10px; border-bottom: 2px solid transparent; cursor: pointer; }
   nav button.active { color: var(--text); border-bottom-color: var(--accent); }
   .spacer { flex: 1; }
+  nav.links { display: flex; gap: 14px; font-size: 14px; }
+  nav.links a { color: var(--muted); text-decoration: none; }
+  nav.links a:hover { color: var(--accent); text-decoration: underline; }
   .pill { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--line); color: var(--muted); }
   .pill.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
   .pill.err { background: color-mix(in srgb, var(--err) 18%, transparent); color: var(--err); }
@@ -79,6 +82,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <button id="tabFw">Firmware</button>
   </nav>
   <div class="spacer"></div>
+  <nav class="links">
+    <a id="lnkDocs" href="https://fried-chycken.github.io/PhantomTrailer/" target="_blank" rel="noopener">Anleitung</a>
+    <a id="lnkRepo" href="https://github.com/fried-chycken/PhantomTrailer" target="_blank" rel="noopener">GitHub</a>
+  </nav>
   <span id="fwVersion" class="muted"></span>
   <span id="connState" class="pill">nicht verbunden</span>
   <button id="btnConnect" class="btn primary">Verbinden</button>

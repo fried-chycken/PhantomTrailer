@@ -7,6 +7,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Electric assist for three-wheeled cargo bike trailers (e.g. Carla Cargo, AleXargo) using draft force control.
 
+**[Web tool](https://fried-chycken.github.io/PhantomTrailer/app/)** (parameters, live view, logs, firmware update – Chrome/Edge) · **[Build guide](https://fried-chycken.github.io/PhantomTrailer/)** (German)
+
 > **Status: work in progress.** Hardware and firmware have not been tested on a vehicle yet. Use at your own risk.
 
 ## How it works
@@ -44,7 +46,7 @@ Prebuilt `.hex` files are attached to each [release](../../releases) and can be 
 
 Parameters (calibration, controller gains) are set via serial commands and stored in EEPROM. See [docs/07-firmware.md](docs/07-firmware.md).
 
-A browser-based tool for parameters, live view and log analysis (Chrome/Edge, Web Serial) is in [docs/app/](docs/app/index.html).
+A browser-based tool for parameters, live view, log analysis and firmware update (Chrome/Edge, Web Serial) is available at **https://fried-chycken.github.io/PhantomTrailer/app/**. It is a single file ([docs/app/index.html](docs/app/index.html)) and also works offline when opened locally.
 
 ## License
 - Firmware (`src/`): GPL-3.0-or-later, see [LICENSE](LICENSE) / [LICENSES/GPL-3.0-or-later.txt](LICENSES/GPL-3.0-or-later.txt)

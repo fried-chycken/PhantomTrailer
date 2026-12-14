@@ -7,6 +7,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Elektrischer Hilfsantrieb mit Zugkraftregelung für Dreirad-Lastenanhänger (z. B. Carla Cargo, AleXargo).
 
+**[Weboberfläche](https://fried-chycken.github.io/PhantomTrailer/app/)** (Parameter, Live-Ansicht, Logdateien, Firmware aufspielen – Chrome/Edge) · **[Repository auf GitHub](https://github.com/fried-chycken/PhantomTrailer)**
+
 > **Status: Entwurf.** Hardware und Firmware sind noch nicht am Fahrzeug erprobt. Die Firmware für den hier beschriebenen Aufbau (Arduino Nano + HX711) ist übersetzt, aber noch nicht auf Hardware getestet, siehe [07-firmware.md](07-firmware.md).
 
 ## Sicherheits- und Haftungshinweis
