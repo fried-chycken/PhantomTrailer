@@ -309,8 +309,10 @@ $("tabFw").onclick = () => { showTab("viewFw"); updateNanoInfo(); if (!latestMet
 // ---------------------------------------------------------------------------
 function parseDataLine(line) {
   // t_ms,raw,F_N,F_filt_N,gas,bremse,zustand,sps
-  if (!/^\d/.test(line)) return null;
-  const f = line.split(",");
+  // Am Zeilenende suchen, damit Stoerzeichen vor der Zeile (nach einem Reset) nicht stoeren.
+  const m = line.match(/(\d+,-?\d+,-?[\d.]+,-?[\d.]+,-?[\d.]+,\d+,\d+,\d+)\s*$/);
+  if (!m || line.includes("#")) return null;
+  const f = m[1].split(",");
   if (f.length !== 8) return null;
   const v = f.map(Number);
   if (v.some((x) => !Number.isFinite(x))) return null;
@@ -462,6 +464,9 @@ function handleLine(line) {
     lastLive = d;
     return;
   }
+  // Kennungen auch mit Stoerzeichen davor erkennen (z. B. "r#V ..." direkt nach dem Reset)
+  const iP = line.indexOf("#P "), iV = line.indexOf("#V ");
+  if (iV >= 0) line = line.slice(iV); else if (iP >= 0) line = line.slice(iP);
   if (line.startsWith("#P")) {
     nanoParams = parseParamLine(line);
     renderParams();
