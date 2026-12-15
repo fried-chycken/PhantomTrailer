@@ -29,7 +29,7 @@ static const uint8_t PIN_LED      = 6;   // WS2812 Daten
 // ============================================================================
 // Feste Konstanten
 // ============================================================================
-static const char     FW_VERSION[]        = "0.3.0";
+static const char     FW_VERSION[]        = "0.3.1";
 static const uint32_t SERIAL_BAUD         = 250000; // exakt bei 8 und 16 MHz (Logger, Nano)
 
 static const uint16_t CONTROL_PERIOD_MS   = 10;    // Regeltakt
@@ -563,6 +563,10 @@ void setup() {
   g_mode = (calibrated && P.start == START_CONTROL) ? Mode::CONTROL : Mode::MEASURE;
 
   g_hx.begin(PIN_HX_DT, PIN_HX_SCK, 128);
+  // Pull-up an DOUT selbst setzen: bogde/HX711 0.7.5 (aktuelle Version in PlatformIO) schaltet ihn
+  // wegen "#ifdef ARCH_ESPRESSIF" auf AVR nicht ein. Ohne Pull-up liest ein Nano ohne HX711 lauter
+  // Nullen statt "nicht bereit" zu melden, und die Ueberwachung (FAULT) greift nicht.
+  pinMode(PIN_HX_DT, INPUT_PULLUP);
   g_lastSampleMs = millis();
   startAverage(AvgJob::TARE, 0.0f);  // Tara beim Start
 
