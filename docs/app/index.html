@@ -29,9 +29,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
   nav button { background: none; border: none; color: var(--muted); font: inherit; padding: 6px 10px; border-bottom: 2px solid transparent; cursor: pointer; }
   nav button.active { color: var(--text); border-bottom-color: var(--accent); }
   .spacer { flex: 1; }
-  nav.links { display: flex; gap: 14px; font-size: 14px; }
-  nav.links a { color: var(--muted); text-decoration: none; }
-  nav.links a:hover { color: var(--accent); text-decoration: underline; }
+  nav.links { display: flex; gap: 8px; margin-left: 8px; padding-left: 14px; border-left: 1px solid var(--line); }
+  a.btn-link { font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px;
+               color: var(--accent); text-decoration: none; white-space: nowrap; }
+  a.btn-link:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .pill { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--line); color: var(--muted); }
   .pill.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
   .pill.err { background: color-mix(in srgb, var(--err) 18%, transparent); color: var(--err); }
@@ -81,11 +82,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <button id="tabLog">Logdatei</button>
     <button id="tabFw">Firmware</button>
   </nav>
-  <div class="spacer"></div>
   <nav class="links">
-    <a id="lnkDocs" href="https://fried-chycken.github.io/PhantomTrailer/" target="_blank" rel="noopener">Anleitung</a>
-    <a id="lnkRepo" href="https://github.com/fried-chycken/PhantomTrailer" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn-link" id="lnkDocs" href="https://fried-chycken.github.io/PhantomTrailer/" target="_blank" rel="noopener">Anleitung ↗</a>
+    <a class="btn-link" id="lnkRepo" href="https://github.com/fried-chycken/PhantomTrailer" target="_blank" rel="noopener">GitHub ↗</a>
   </nav>
+  <div class="spacer"></div>
   <span id="fwVersion" class="muted"></span>
   <span id="connState" class="pill">nicht verbunden</span>
   <button id="btnConnect" class="btn primary">Verbinden</button>
@@ -449,6 +450,9 @@ let lastLive = null;
 let nanoParams = {};
 
 function handleLine(line) {
+  // Nach dem Reset des Nano kommt oft ein Stoerbyte vor der ersten Zeile an (unsichtbar im Log).
+  // Alles ausser druckbarem ASCII entfernen, sonst wird z. B. "#V" nicht erkannt.
+  line = line.replace(/[^\x20-\x7E]/g, "");
   if (recording) recLines.push(line);
   const d = parseDataLine(line);
   if (d) {
