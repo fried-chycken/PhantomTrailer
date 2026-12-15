@@ -15,6 +15,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 | D4 | Bremsschalter (INPUT_PULLUP) | Bremsschalter, parallel zu Controller „Low brake“ |
 | D6 | Statusanzeige | WS2812-Streifen (10 LEDs), Daten-Eingang |
 | D5 | frei (vorgesehen für Taster) | – |
+| D13 | eingebaute LED des Nano | Statusanzeige ohne Streifen |
 | A0 | HX711 DT | HX711 |
 | A1 | HX711 SCK | HX711 |
 | D0/D1 | belegt durch USB-Seriell | Diagnose; D1 (TX) zusätzlich an optionalen SD-Logger |

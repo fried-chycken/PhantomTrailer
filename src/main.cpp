@@ -25,11 +25,12 @@ static const uint8_t PIN_HX_SCK   = A1;  // HX711 PD_SCK
 static const uint8_t PIN_THROTTLE = 9;   // OC1A, PWM -> RC-Tiefpass -> Gaseingang
 static const uint8_t PIN_BRAKE    = 4;   // Bremsschalter, LOW = Bremse aktiv
 static const uint8_t PIN_LED      = 6;   // WS2812 Daten
+static const uint8_t PIN_LED_BOARD = LED_BUILTIN;  // D13, eingebaute LED des Nano
 
 // ============================================================================
 // Feste Konstanten
 // ============================================================================
-static const char     FW_VERSION[]        = "0.3.1";
+static const char     FW_VERSION[]        = "0.3.2";
 static const uint32_t SERIAL_BAUD         = 250000; // exakt bei 8 und 16 MHz (Logger, Nano)
 
 static const uint16_t CONTROL_PERIOD_MS   = 10;    // Regeltakt
@@ -398,6 +399,22 @@ static void updateLed(uint32_t nowMs) {
   g_led.show();
 }
 
+// Eingebaute LED (D13), damit der Zustand auch ohne Streifen erkennbar ist:
+//   Fehler          : schnell blinkend (4 Hz)
+//   Start / Tara    : blinkend (2 Hz)
+//   Messen          : langsam blinkend (1 Hz)
+//   Bereit (IDLE)   : kurzes Aufblitzen jede Sekunde
+//   Regelung aktiv  : dauerhaft an
+static void updateBoardLed(uint32_t nowMs) {
+  bool on;
+  if (g_state == State::FAULT)                                       on = (nowMs / 125) % 2;
+  else if (g_state == State::STARTUP || g_avgJob != AvgJob::NONE)    on = (nowMs / 250) % 2;
+  else if (g_state == State::MEASURE)                                on = (nowMs / 500) % 2;
+  else if (g_state == State::IDLE)                                   on = (nowMs % 1000) < 80;
+  else                                                               on = true;  // CONTROL
+  digitalWrite(PIN_LED_BOARD, on ? HIGH : LOW);
+}
+
 // ============================================================================
 // Telemetrie (CSV)
 // ============================================================================
@@ -541,6 +558,7 @@ void setup() {
 
   throttleInit();  // zuerst: Gas sicher auf 0 V
   pinMode(PIN_BRAKE, INPUT_PULLUP);
+  pinMode(PIN_LED_BOARD, OUTPUT);
 
   g_led.begin();
   g_led.setBrightness(255);
@@ -604,6 +622,7 @@ void loop() {
   static uint32_t lastLedMs = 0;
   if (nowMs - lastLedMs >= LED_PERIOD_MS) {
     lastLedMs = nowMs;
+    updateBoardLed(nowMs);
     updateLed(nowMs);
   }
 }

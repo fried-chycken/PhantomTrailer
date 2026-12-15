@@ -74,6 +74,16 @@ Nicht umgesetzt: LOCKOUT, Anfahrhilfe, Geschwindigkeitsbegrenzung, Gasgriff für
 | alle gelb | Bremse aktiv |
 | alle rot blinkend | FAULT |
 
+Die eingebaute LED des Nano (D13) zeigt den Zustand zusätzlich, auch ohne Streifen:
+
+| Eingebaute LED | Bedeutung |
+|---|---|
+| schnell blinkend (4×/s) | FAULT |
+| blinkend (2×/s) | Start / Tara oder Kalibrierung läuft |
+| langsam blinkend (1×/s) | Betriebsart Messen |
+| kurzes Aufblitzen jede Sekunde | Regelung bereit (IDLE) |
+| dauerhaft an | Regelung aktiv (CONTROL) |
+
 Während Befehle über die serielle Schnittstelle eintreffen, setzt die Anzeige für ca. 50 ms aus (die LED-Ausgabe sperrt kurz die Interrupts und würde sonst Zeichen verschlucken).
 
 ## Serielle Befehle
